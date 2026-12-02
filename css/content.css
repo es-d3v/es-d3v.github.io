@@ -237,3 +237,27 @@ ul.places li { grid-template-columns: minmax(0, 1fr) auto; }
 .has-dock .foot { padding-bottom: calc(clamp(48px, 6vw, 80px) + var(--dock-h)); }
 .loading .dock { display: none; }
 @media (prefers-reduced-motion: reduce) { .dock, .pick, .jump-veil { transition: none; } .prop.done .prop-go { animation: none; } }
+
+/* the bottom nav on a home's own page: three places (js/tournav.js) */
+.dock-3 { grid-template-columns: 1fr 78px 1fr; width: min(330px, calc(100vw - 16px)); }
+button.dock-i { font: inherit; font-size: .62rem; letter-spacing: .06em; background: none; border: 0; cursor: pointer; }
+.pick.here svg { background: var(--green-3); }
+
+/* ---------- what guests say (js/reviews.js) ---------- */
+.reviews { background: var(--green-2); color: var(--gold-light); padding: clamp(70px, 9vw, 140px) var(--gutter); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: clamp(32px, 6vw, 100px); align-items: center; }
+.reviews[hidden], .reviews-quotes[hidden] { display: none; }
+.reviews-num { margin: 0; display: flex; align-items: baseline; gap: .35em; line-height: 1; }
+.reviews-num b { font-family: var(--font-display); font-weight: 400; font-size: clamp(4.4rem, 11vw, 9rem); color: var(--gold); }
+.reviews-num span { font-size: clamp(1.1rem, 2vw, 1.6rem); letter-spacing: .12em; color: var(--gold); }
+.reviews-count { margin: .6em 0 1.6em; font-size: .78rem; letter-spacing: .18em; text-transform: uppercase; }
+.reviews .link { color: var(--gold-light); border-color: var(--gold); }
+.reviews .link:hover, .reviews .link:focus-visible { background: var(--gold); color: var(--green); border-color: var(--gold); }
+.reviews-themes h3 { font-size: 1.05rem; letter-spacing: .2em; color: var(--gold); }
+.reviews-themes .amen { columns: 1; margin-top: 1.1em; }
+.reviews-themes .note { font-size: .78rem; opacity: .7; margin: 1.4em 0 0; }
+.reviews-quotes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: clamp(14px, 2vw, 26px); }
+.quote { margin: 0; padding: 26px 26px 22px; border: 1px solid var(--green-3); border-radius: 8px; background: rgba(3, 34, 10, .5); }
+.quote blockquote { margin: 0; font-size: .98rem; line-height: 1.6; color: #fff; }
+.quote blockquote::before { content: "\201C"; display: block; font-family: var(--font-display); font-size: 2.6rem; line-height: .6; color: var(--gold); margin-bottom: .2em; }
+.quote figcaption { margin-top: 1.2em; font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
+@media (max-width: 900px) { .reviews { grid-template-columns: minmax(0, 1fr); } }
