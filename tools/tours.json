@@ -1,0 +1,420 @@
+{
+ "heritage": {
+  "title": "Heritage: a Kerala tharavad stay for 10 | Caffeine Villas, Wayanad",
+  "filmed": "2026-12-02",
+  "clips": [
+   ["CVHeritage", 2.42, 4.7, "From above"],
+   ["CVHeritage", 4.7, 6.6, "The forecourt"],
+   ["CVHeritage", 6.6, 8.26, "The pavilion"],
+   ["CVHeritage", 8.26, 10.62, "The main door"],
+   ["CVHeritage", 10.62, 12.08, "The veranda"],
+   ["CVHeritage", 12.08, 13.7, "The sitting area"],
+   ["CVHeritage", 13.7, 17.76, "A bedroom"],
+   ["CVHeritage", 17.76, 20.36, "A bathroom"],
+   ["CVHeritage", 20.36, 23.98, "The bunk room"],
+   ["CVHeritage", 23.98, 26.1, "From the pavilion"],
+   ["CVHeritage", 26.1, 30.16, "The back courtyard"],
+   ["CVHeritage", 30.16, 32.9, "The pool"],
+   ["CVHeritage", 32.9, 34.86, "The veranda"],
+   ["CVHeritage", 34.86, 37.18, "The front of the house"],
+   ["CVHeritage", 37.18, 38.98, "The pavilion"]
+  ],
+  "poster": [
+   0,
+   1.0
+  ],
+  "beds": "8",
+  "parts": [
+   {
+    "clip": 0,
+    "short": "Arrival",
+    "name": "Arrival",
+    "photo": "h-front",
+    "head": "Arrive on the stone forecourt of an old Kerala family house.",
+    "chips": [
+     "Accommodates 10",
+     "3 bedrooms",
+     "3 bathrooms"
+    ],
+    "points": [
+     "A tharavad, an old Kerala family house, about seventy years old and renovated.",
+     "A stone-paved forecourt at the front, and free parking.",
+     "The pool is right next to the forecourt."
+    ]
+   },
+   {
+    "clip": 2,
+    "short": "House",
+    "name": "The house",
+    "photo": "h-veranda",
+    "head": "Kick off your shoes: the veranda floor is cool underfoot.",
+    "chips": [
+     "Open pavilion",
+     "Long veranda",
+     "Sitting area with TV"
+    ],
+    "points": [
+     "Polished granite seats in the open pavilion at the front.",
+     "Through the carved main door, a brass nilavilakku on an old chest and a wall painting of a tharavad.",
+     "A long veranda with a red-oxide floor, behind a slatted timber screen.",
+     "A sitting area with a TV (Chromecast) and board games."
+    ]
+   },
+   {
+    "clip": 6,
+    "short": "Rooms",
+    "name": "The rooms",
+    "photo": "h-bed3",
+    "head": "The bunk room goes to the children; the double is yours.",
+    "chips": [
+     "3 bedrooms",
+     "8 beds",
+     "3 bathrooms"
+    ],
+    "points": [
+     "One bedroom with a double bed, one with a single and a bunk, and a bunk room with two bunks.",
+     "Timber ceilings and carved shutter windows in the bedrooms.",
+     "Three bathrooms, with hot water.",
+     "Bed linen, towels, extra pillows and blankets are provided."
+    ]
+   },
+   {
+    "clip": 9,
+    "short": "Courtyard",
+    "name": "The courtyard",
+    "photo": "h-back",
+    "head": "Out the back, a stone courtyard set up for a campfire night.",
+    "chips": [
+     "Campfire on request",
+     "Barbecue grill"
+    ],
+    "points": [
+     "Behind the house, a stone-paved courtyard with a square fire pit.",
+     "A mural of a pair of wings on the courtyard wall.",
+     "Campfire on request, at an extra charge.",
+     "A charcoal barbecue grill."
+    ]
+   },
+   {
+    "clip": 11,
+    "short": "Night",
+    "name": "After dark",
+    "photo": "h-night",
+    "head": "As evening falls, the lanterns come on in the pavilion.",
+    "chips": [
+     "Pool 9 am to 10 pm",
+     "Evening lanterns"
+    ],
+    "points": [
+     "The veranda and the pavilion stay lit through the evening.",
+     "The pool, beside the forecourt, is open until 10 pm.",
+     "It is shared with the other two homes, Crater and Beans."
+    ]
+   }
+  ],
+  "included": [
+   "Wifi",
+   "Hot water",
+   "Bed linen, towels and soap",
+   "Washing machine",
+   "Fridge",
+   "TV with Chromecast",
+   "Board games",
+   "Free parking",
+   "Caretaker on site",
+   "Children's play area",
+   "Charcoal barbecue grill",
+   "Swimming pool, shared"
+  ],
+  "know": [
+   "Check-in from 12 noon; check-out by 10 am.",
+   "The kitchen is shared with Crater and is meant for light cooking.",
+   "Home-cooked vegetarian breakfast and campfire are on request.",
+   "The pool and the grounds are shared with the other two homes. The pool is open 9 am to 10 pm.",
+   "There is no air conditioning.",
+   "No pets.",
+   "The outside of the house is covered by CCTV."
+  ],
+  "desc": "Heritage at Caffeine Villas: a tharavad of about seventy years, with a lantern-lit pavilion and a long veranda, for 10 on a coffee estate in Wayanad.",
+  "peek": "Rooms, beds and what is included"
+ },
+ "beans": {
+  "title": "Beans: eight rooms for groups of 16 | Caffeine Villas, Wayanad",
+  "filmed": "2026-12-02",
+  "clips": [
+   ["CVBeansGround", 4.64, 7.94, "Beans from the air"],
+   ["CVBeansGround", 8.1, 10.4, "The front of Beans"],
+   ["CVBeansGround", 10.8, 13.96, "The garden path"],
+   ["CVBeansGround", 15.12, 16.68, "The side of Beans"],
+   ["CVBeansGround", 19.64, 21.16, "The ground-floor front"],
+   ["CVBeansGround", 22.96, 24.66, "A ground-floor sit-out"],
+   ["CVBeansGround", 29.98, 32.2, "A ground-floor room"],
+   ["CVBeansPremium", 18.29, 19.79, "An upstairs room"],
+   ["CVBeansPremium", 22.28, 23.94, "The balcony view"],
+   ["CVBeansPremium", 24.1, 25.96, "Along the balcony"],
+   ["CVBeansPremium", 26.12, 27.72, "The balcony end"],
+   ["CVBeansPremium", 13.58, 15.08, "The upstairs dining hall"],
+   ["CVBeansGround", 16.84, 19.46, "The play area"],
+   ["CVWalkAround", 27.84, 30.32, "The pool at night"],
+   ["CVBeansPremium", 29.78, 31.5, "Beans at night"]
+  ],
+  "poster": [
+   1,
+   1.0
+  ],
+  "beds": "8",
+  "parts": [
+   {
+    "clip": 0,
+    "short": "Arrival",
+    "name": "Arrival",
+    "photo": "b-front",
+    "head": "The whole group in one place, and each family with its own room.",
+    "chips": [
+     "Accommodates 16",
+     "2 floors, 8 rooms",
+     "Shared pool & grounds"
+    ],
+    "points": [
+     "Eight rooms, each with its own bathroom with hot water.",
+     "Two gabled, two-storey blocks joined by an open, roofed link, among areca palms.",
+     "Garden paths, railed steps and a footbridge lead to the building.",
+     "Free parking on the premises."
+    ]
+   },
+   {
+    "clip": 4,
+    "short": "Ground",
+    "name": "Ground floor",
+    "photo": "b-sitout",
+    "head": "Step out of your room to a table under the pendant lamps.",
+    "chips": [
+     "4 bedrooms",
+     "4 bathrooms",
+     "Queen bed in each"
+    ],
+    "points": [
+     "Four bedrooms, each with a queen-size bed and its own bathroom.",
+     "Each queen bed is meant for 2 adults and 1 child.",
+     "Covered sit-outs in front of the rooms, with a table and chairs under pendant lamps.",
+     "A sitting and dining area on this floor seats 8 to 12."
+    ]
+   },
+   {
+    "clip": 7,
+    "short": "Upstairs",
+    "name": "Upper floor",
+    "photo": "b-room2",
+    "head": "Start the morning on the long balcony, over the garden and palms.",
+    "chips": [
+     "4 bedrooms",
+     "4 bathrooms",
+     "Long balconies"
+    ],
+    "points": [
+     "Four bedrooms, each with a queen-size bed and an attached bathroom with hot water and soap.",
+     "The rooms open onto a railed balcony that looks over the garden and palms.",
+     "Green panelled walls, LED cove lights and room-darkening blinds.",
+     "Either floor can be one family's or one group's own: four rooms, 8 guests."
+    ]
+   },
+   {
+    "clip": 11,
+    "short": "Outside",
+    "name": "Dining and play",
+    "photo": "play",
+    "head": "Everyone at one long table, and the children out at the slide.",
+    "chips": [
+     "Dining on each floor",
+     "Play area",
+     "BBQ grill"
+    ],
+    "points": [
+     "Each floor has its own sitting and dining area; the upper one is open-sided, with one long table.",
+     "A children's play area with a slide and see-saws is in front of the building.",
+     "A BBQ grill and utensils are provided; barbecue items are charged.",
+     "Campfire at an extra charge; home-cooked food on request, when available."
+    ]
+   },
+   {
+    "clip": 13,
+    "short": "Night",
+    "name": "After dark",
+    "photo": "pool-night",
+    "head": "After dark, Beans lights up among the palms.",
+    "chips": [
+     "Pool 9 am to 10 pm",
+     "Open all year",
+     "Caretaker 24/7"
+    ],
+    "points": [
+     "The outdoor pool is shared with Heritage and Crater.",
+     "It is open all year, from 9 am to 10 pm.",
+     "A caretaker is on site round the clock, if anyone needs anything."
+    ]
+   }
+  ],
+  "included": [
+   "Wifi",
+   "TV",
+   "Hot water",
+   "Bed linen, extra pillows and blankets",
+   "Room-darkening blinds",
+   "Ceiling fans",
+   "Kitchenette to heat up and chill food",
+   "Cooking basics",
+   "BBQ grill and utensils",
+   "Board games",
+   "Children's play area",
+   "Free parking"
+  ],
+  "know": [
+   "Check-in from 12 noon; check-out by 10 am.",
+   "Book the whole building (8 rooms, 16 guests) or one floor of four rooms (8 guests).",
+   "The pool and grounds are shared with Heritage and Crater; the pool is open 9 am to 10 pm.",
+   "There is a kitchenette for heating up and refrigerating food, not a full kitchen.",
+   "There is no air conditioning; ceiling fans are provided.",
+   "No pets.",
+   "Security cameras cover the outside only, towards the courtyard and entrance."
+  ],
+  "desc": "Beans at Caffeine Villas, Wayanad: eight rooms, each with its own bathroom, and one long table for a group of up to 16. Or book one floor of four rooms.",
+  "peek": "Rooms, beds and what is included"
+ },
+ "crater": {
+  "title": "Crater: a cottage with a sunken hall | Caffeine Villas, Wayanad",
+  "filmed": "2026-12-02",
+  "clips": [
+   ["CVCrater", 0.08, 4.12, "The estate from above"],
+   ["CVCrater", 13.08, 15.14, "Crater from the lawn"],
+   ["CVCrater", 10.98, 12.92, "The veranda"],
+   ["CVCrater", 15.66, 17.28, "Into the hall"],
+   ["CVCrater", 17.44, 19.56, "The sunken pit"],
+   ["CVCrater", 25.54, 27.56, "Pit and steps"],
+   ["CVCrater", 19.72, 22.4, "A bedroom"],
+   ["CVCrater", 22.4, 25.38, "Passage to the hall"],
+   ["CVCrater", 8.72, 10.82, "The fire-pit ring"],
+   ["CVCrater", 33.72, 36.58, "Fire in the ring"],
+   ["CVCrater", 27.72, 30.42, "Shared pool at night"],
+   ["CVHeritage", 30.24, 32.82, "The pool by night"]
+  ],
+  "poster": [
+   8,
+   0.8
+  ],
+  "beds": "4",
+  "parts": [
+   {
+    "clip": 0,
+    "short": "Arrival",
+    "name": "The cottage",
+    "photo": "c-back",
+    "head": "A lawn of your own, and a fire ring on it.",
+    "chips": [
+     "Accommodates 11",
+     "Own lawn",
+     "Free parking"
+    ],
+    "points": [
+     "An old single-storey cottage with a tiled roof, renovated, on a lawn under big trees.",
+     "Chairs on the veranda look out over the lawn.",
+     "The pool and the kitchen are shared with other guests.",
+     "A caretaker is on hand to help during your stay."
+    ]
+   },
+   {
+    "clip": 3,
+    "short": "Hall",
+    "name": "The sunken hall",
+    "photo": "c-hall",
+    "head": "Pile onto two king beds in the sunken hall for a film night.",
+    "chips": [
+     "2 king beds",
+     "Railed sunken floor"
+    ],
+    "points": [
+     "The hall floor steps down into a railed pit that holds two king beds.",
+     "Timber railings run round it, under a dark timber ceiling with downlights.",
+     "A 32-inch TV with Netflix, Prime Video, Disney+ and Chromecast.",
+     "Room-darkening blinds, extra pillows and blankets are provided."
+    ]
+   },
+   {
+    "clip": 6,
+    "short": "Rooms",
+    "name": "Bedroom and baths",
+    "photo": "c-bed2",
+    "head": "A second bedroom, for the children or an early night.",
+    "chips": [
+     "2 bedrooms",
+     "4 beds",
+     "2 bathrooms"
+    ],
+    "points": [
+     "The second bedroom has an arched blue niche and two more beds.",
+     "Two bathrooms, with hot water, body soap and cleaning products.",
+     "Bed linen, towels, hangers and clothes storage are provided.",
+     "A cot is available."
+    ]
+   },
+   {
+    "clip": 8,
+    "short": "Fire pit",
+    "name": "The fire-pit ring",
+    "photo": "c-fire",
+    "head": "Ask for a campfire and gather round the ring on the lawn.",
+    "chips": [
+     "Campfire: extra cost",
+     "BBQ grill",
+     "Outdoor dining area"
+    ],
+    "points": [
+     "A round stone ring with a fire bowl in the middle, on the lawn by the veranda.",
+     "A campfire can be arranged for an extra charge.",
+     "There is a BBQ grill with barbecue utensils, and an outdoor dining area."
+    ]
+   },
+   {
+    "clip": 10,
+    "short": "Pool",
+    "name": "The shared pool",
+    "photo": "pool-night",
+    "head": "From the fire ring to a night swim, before the pool shuts at ten.",
+    "chips": [
+     "Shared pool",
+     "Open 9 am to 10 pm",
+     "Open all year"
+    ],
+    "points": [
+     "The outdoor pool is shared with other guests on the property.",
+     "It is open all year, from 9 am to 10 pm.",
+     "The pool is lit at night."
+    ]
+   }
+  ],
+  "included": [
+   "Wifi",
+   "32-inch TV with streaming apps",
+   "Ceiling fans",
+   "Hot water",
+   "Bed linen and towels",
+   "Extra pillows and blankets",
+   "Room-darkening blinds",
+   "Washing machine",
+   "Iron",
+   "Fridge, crockery and cutlery",
+   "Cot",
+   "First aid kit and fire extinguisher"
+  ],
+  "know": [
+   "Check-in from 12 noon; check-out by 10 am.",
+   "The kitchen is shared with Heritage and is meant for light cooking, such as tea, Maggi or omelettes.",
+   "Full cooking needs an exclusive kitchen booking, for an extra fee.",
+   "The pool is shared and open from 9 am to 10 pm.",
+   "There is no air conditioning or heating.",
+   "No pets.",
+   "Security cameras cover outdoor areas only; there is no smoke alarm."
+  ],
+  "desc": "Crater at Caffeine Villas, Wayanad: a tiled cottage where you sleep in a sunken hall, with a lawn and a stone fire ring of its own. Accommodates 11.",
+  "peek": "Rooms, beds and what is included"
+ }
+}

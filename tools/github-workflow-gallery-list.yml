@@ -1,0 +1,34 @@
+# Keeps gallery/index.json (the saved list of gallery photos) up to date by itself.
+#
+# Why: the gallery reads its folders from GitHub when a page opens, but GitHub refuses that question from networks
+# that ask too often (shared office and mobile networks). Those visitors get the saved list instead, so the saved
+# list has to follow every photo that is added or removed. This does it on every change inside gallery/.
+#
+# To switch it on: put this file in the repository at .github/workflows/gallery-list.yml (not yet done; it needs
+# the owner's go-ahead, since it gives a small script permission to commit to the repository).
+name: Update the gallery list
+on:
+  push:
+    branches: [master]
+    paths: ['gallery/**']
+permissions:
+  contents: write
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write gallery/index.json
+        run: |
+          python3 - <<'EOF'
+          import json, os
+          paths = sorted(os.path.join(d, f).replace(os.sep, '/') for d, _, fs in os.walk('gallery') for f in fs
+                         if f.lower().endswith(('.jpg', '.jpeg', '.png', '.webp', '.avif')))
+          json.dump({'paths': paths}, open('gallery/index.json', 'w'), indent=0)
+          EOF
+      - name: Commit the list if it changed
+        run: |
+          git config user.name "gallery-list"
+          git config user.email "actions@users.noreply.github.com"
+          git add gallery/index.json
+          git diff --cached --quiet || (git commit -m "Update the gallery list" && git push)

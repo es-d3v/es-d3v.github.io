@@ -40,6 +40,7 @@ if (root && opener) {
     const r = await fetch(`https://api.github.com/repos/${repo}/git/trees/${branch}?recursive=1`);
     if (!r.ok) throw new Error('GitHub did not answer');
     const paths = (await r.json()).tree.filter(e => e.type === 'blob' && e.path.startsWith('gallery/')).map(e => e.path);
+    if (!paths.length) throw new Error('no gallery in that repository');      // keep the saved list rather than show nothing
     try { sessionStorage.setItem('gal-list', JSON.stringify({ source, paths })); } catch (e) { /* storage blocked */ }
     return paths;
   }

@@ -1,0 +1,316 @@
+{
+ "estate-drone": {
+  "frame": "drone/DJI_0082",
+  "w": 2400,
+  "h": 1350,
+  "widths": [
+   800,
+   1600,
+   2400
+  ]
+ },
+ "estate-night": {
+  "frame": "generated/estate-night.webp",
+  "w": 800,
+  "h": 1262,
+  "widths": [
+   800
+  ]
+ },
+ "estate-pool-night": {
+  "frame": "generated/estate-pool-night",
+  "w": 1600,
+  "h": 1319,
+  "widths": [
+   800,
+   1080,
+   1600
+  ]
+ },
+ "estate-palms": {
+  "frame": "ONE08770",
+  "w": 2400,
+  "h": 896,
+  "widths": [
+   800,
+   1600,
+   2400
+  ]
+ },
+ "estate-lotus": {
+  "frame": "ONE08821",
+  "w": 1600,
+  "h": 1067,
+  "widths": [
+   800,
+   1600
+  ]
+ },
+ "estate-view": {
+  "frame": "ONE00441",
+  "w": 1600,
+  "h": 1693,
+  "widths": [
+   800,
+   1600
+  ]
+ },
+ "pool-day": {
+  "frame": "ONE00435",
+  "w": 1600,
+  "h": 1240,
+  "widths": [
+   800,
+   1600
+  ]
+ },
+ "pool-night": {
+  "frame": "ONE08548",
+  "w": 2400,
+  "h": 1600,
+  "widths": [
+   800,
+   1600,
+   2400
+  ]
+ },
+ "play": {
+  "frame": "ONE08822",
+  "w": 1600,
+  "h": 1067,
+  "widths": [
+   800,
+   1600
+  ]
+ },
+ "h-front": {
+  "frame": "ONE08798",
+  "w": 2400,
+  "h": 1600,
+  "widths": [
+   800,
+   1600,
+   2400
+  ]
+ },
+ "h-night": {
+  "frame": "ONE08558",
+  "w": 2400,
+  "h": 1600,
+  "widths": [
+   800,
+   1600,
+   2400
+  ]
+ },
+ "h-pavilion": {
+  "frame": "ONE08804",
+  "w": 1600,
+  "h": 1067,
+  "widths": [
+   800,
+   1600
+  ]
+ },
+ "h-veranda": {
+  "frame": "ONE08951",
+  "w": 1600,
+  "h": 1067,
+  "widths": [
+   800,
+   1600
+  ]
+ },
+ "h-back": {
+  "frame": "ONE08860",
+  "w": 1600,
+  "h": 1067,
+  "widths": [
+   800,
+   1600
+  ]
+ },
+ "h-bed1": {
+  "frame": "ONE08702",
+  "w": 1600,
+  "h": 1067,
+  "widths": [
+   800,
+   1600
+  ]
+ },
+ "h-bed2": {
+  "frame": "ONE08708",
+  "w": 1600,
+  "h": 1067,
+  "widths": [
+   800,
+   1600
+  ]
+ },
+ "c-back": {
+  "frame": "ONE08873",
+  "w": 2400,
+  "h": 1600,
+  "widths": [
+   800,
+   1600,
+   2400
+  ]
+ },
+ "c-fire": {
+  "frame": "ONE08730",
+  "w": 2400,
+  "h": 1600,
+  "widths": [
+   800,
+   1600,
+   2400
+  ]
+ },
+ "c-porch": {
+  "frame": "ONE08876",
+  "w": 1600,
+  "h": 1067,
+  "widths": [
+   800,
+   1600
+  ]
+ },
+ "c-hall": {
+  "frame": "ONE08718",
+  "w": 1600,
+  "h": 1067,
+  "widths": [
+   800,
+   1600
+  ]
+ },
+ "c-hall2": {
+  "frame": "ONE08722",
+  "w": 1600,
+  "h": 1067,
+  "widths": [
+   800,
+   1600
+  ]
+ },
+ "b-front": {
+  "frame": "ONE00398",
+  "w": 2400,
+  "h": 1600,
+  "widths": [
+   800,
+   1600,
+   2400
+  ]
+ },
+ "b-setting": {
+  "frame": "ONE00389",
+  "w": 1600,
+  "h": 1067,
+  "widths": [
+   800,
+   1600
+  ]
+ },
+ "b-night": {
+  "frame": "ONE08683",
+  "w": 1600,
+  "h": 1067,
+  "widths": [
+   800,
+   1600
+  ]
+ },
+ "b-room1": {
+  "frame": "ONE08622",
+  "w": 1600,
+  "h": 1067,
+  "widths": [
+   800,
+   1600
+  ]
+ },
+ "b-room2": {
+  "frame": "ONE08648",
+  "w": 1600,
+  "h": 1067,
+  "widths": [
+   800,
+   1600
+  ]
+ },
+ "b-sitout": {
+  "frame": "ONE08676",
+  "w": 1600,
+  "h": 1067,
+  "widths": [
+   800,
+   1600
+  ]
+ },
+ "h-bed3": {
+  "frame": "airbnb/h-bed-a",
+  "w": 1440,
+  "h": 1080,
+  "widths": [
+   800,
+   1440
+  ]
+ },
+ "h-bunk": {
+  "frame": "airbnb/h-bunk",
+  "w": 1440,
+  "h": 1080,
+  "widths": [
+   800,
+   1440
+  ]
+ },
+ "h-bath": {
+  "frame": "airbnb/h-bath-f",
+  "w": 1440,
+  "h": 960,
+  "widths": [
+   800,
+   1440
+  ]
+ },
+ "c-front": {
+  "frame": "airbnb/c-front",
+  "w": 1440,
+  "h": 960,
+  "widths": [
+   800,
+   1440
+  ]
+ },
+ "c-bed2": {
+  "frame": "airbnb/c-bed2",
+  "w": 1440,
+  "h": 960,
+  "widths": [
+   800,
+   1440
+  ]
+ },
+ "c-bath": {
+  "frame": "airbnb/c-bath-a",
+  "w": 1440,
+  "h": 2160,
+  "widths": [
+   800,
+   1440
+  ]
+ },
+ "b-bath": {
+  "frame": "airbnb/b-bath-c",
+  "w": 1440,
+  "h": 2560,
+  "widths": [
+   800,
+   1440
+  ]
+ }
+}
