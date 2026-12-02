@@ -207,6 +207,22 @@
     <figure class="frame amenities-photo reveal" data-parallax-inner=".1"><img class="frame-img" src="img/photos/pool-day-800.webp" srcset="img/photos/pool-day-800.webp 800w, img/photos/pool-day-1600.webp 1600w" sizes="(min-width: 900px) 44vw, 100vw" width="1600" height="1240" alt="The swimming pool with Heritage's tiled roofs and palms behind" loading="lazy" decoding="async"></figure>
   </section>
 
+  <!-- What guests say: the Google rating, what recent reviews mention, and any reviews pasted into data/reviews.json (js/reviews.js fills it) -->
+  <section class="reviews" id="reviews" aria-label="What guests say" hidden>
+    <div class="reviews-score reveal">
+      <p class="kicker">What guests say</p>
+      <p class="reviews-num"><b></b><span aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span></p>
+      <p class="reviews-count"></p>
+      <a class="link reviews-link" target="_blank" rel="noopener">Read the reviews on Google</a>
+    </div>
+    <div class="reviews-themes reveal">
+      <h3>Guests often mention</h3>
+      <ul class="amen"></ul>
+      <p class="note">Our summary of recent reviews on Google.</p>
+    </div>
+    <div class="reviews-quotes" hidden></div>
+  </section>
+
   <!-- Around Wayanad: the compass stays in view while the list scrolls; numbers on it match the list -->
   <section class="around" id="around">
     <div class="around-head reveal">
@@ -277,5 +293,6 @@
 <script type="module" src="js/properties.js"></script>
 <script type="module" src="js/stops.js"></script>
 <script type="module" src="js/nav.js"></script>
+<script type="module" src="js/reviews.js"></script>
 </body>
 </html>
