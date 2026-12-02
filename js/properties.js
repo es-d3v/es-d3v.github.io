@@ -158,8 +158,32 @@ const items = [...document.querySelectorAll('.prop')].map(section => {
     return { el: c, life: 1.4 + 1.6 * r(1), offset: r(2) * 3, side: (r(3) - .5) * 2, drift: (r(4) - .5) * 2, size: .6 + .8 * r(5), wob: 2 + 4 * r(6) };
   });
   return { section, def, svg, paths, embers, stage: section.querySelector('.prop-stage'), photo: section.querySelector('.prop-photo'),
-           title: section.querySelector('.prop-title'), on: false };
+           title: section.querySelector('.prop-title'), more: section.querySelector('.prop-more'), on: false };
 });
+
+// Main page only (a home's own page has no .prop-more): while a home's icon is turning into its photo the bottom nav
+// is out of the way; once it has, a "more below" cue shows until the page is scrolled, and then the nav comes back.
+// The cue stays gone until that home's change plays again (with reduced motion, nothing plays: it shows whenever the
+// page rests on the home's start).
+const dockMid = document.querySelector('.dock-mid');
+function cues() {
+  let away = false;
+  for (const it of items) {
+    if (!it.more) continue;
+    const top = it.section.getBoundingClientRect().top, done = it.section.classList.contains('done');
+    const still = Math.abs(top) <= 4;                // resting on the home's start; a few pixels of scroll ends it
+    if (!done) it.gone = false;
+    else if (!still) it.gone = true;
+    const show = done && still && (reduced || !it.gone);
+    it.more.classList.toggle('on', show);
+    if (show || (!done && it.on && top <= 1 && top >= -4)) away = true;     // showing the cue, or playing at the start
+  }
+  if (away && !document.body.classList.contains('dock-away')) {
+    const shade = document.querySelector('.dock-shade.on');
+    if (dockMid && dockMid.classList.contains('open') && shade) shade.click();   // the homes picker closes with the nav (js/nav.js)
+  }
+  document.body.classList.toggle('dock-away', away);
+}
 
 function layout(it) {
   const vw = it.stage.clientWidth, vh = it.stage.clientHeight, [fx1, fy1, fx2, fy2] = it.def.focus;
@@ -214,7 +238,7 @@ function advance(it, dt) {
   else if (it.armed && r.top > 24) it.armed = false;
   if (it.armed) {
     it.wait += dt;
-    const leaving = r.top < -(it.section.offsetHeight - vh) - 4;              // unpinned and moving off: finish quickly
+    const leaving = r.top < -(it.section.offsetHeight - vh) - 4;              // moving off past the start: finish quickly
     if (it.wait >= HOLD_S || leaving) it.q = Math.min(1, it.q + dt / (leaving ? RUSH_S : PLAY_S));
   } else {
     it.wait = 0;
@@ -224,8 +248,8 @@ function advance(it, dt) {
 
 // enter: how far the screen has risen into view (0..1). q: progress of the icon-to-photo change (0..1), see advance().
 function render(it, time) {
-  const g = it.geo, r = it.section.getBoundingClientRect(), span = it.section.offsetHeight - g.vh;
-  const enter = clamp(1 - r.top / g.vh), q = it.q, pinned = span > 0 ? clamp(-r.top / span) : 0;
+  const g = it.geo, r = it.section.getBoundingClientRect();
+  const enter = clamp(1 - r.top / g.vh), q = it.q;
   const draw = q > 0 ? 1 : smooth(.2, .95, enter), fade = 1 - smooth(.62, .88, q);
   const m = easeInOut(clamp((q - .06) / .42));       // one clock for every line: they all leave and all land together
   let fire = null;                                   // the tallest tongue, for the embers to rise from
@@ -266,8 +290,7 @@ function render(it, time) {
 
   const show = smooth(.48, .82, q);                 // the photo comes up only once the lines have landed
   it.photo.style.opacity = show;
-  // it settles as it appears, then eases in a little while the pinned stretch is scrolled, so the scroll is felt
-  it.photo.style.transform = `scale(${lerp(1.07, 1, smooth(.48, 1, q)) + .045 * pinned})`;
+  it.photo.style.transform = `scale(${lerp(1.07, 1, smooth(.48, 1, q))})`;   // it settles as it appears
   it.stage.style.setProperty('--veil', smooth(.55, .88, q));
 
   const tt = smooth(.52, .9, q);                    // the name moves from under the icon to the photo's corner
@@ -287,7 +310,11 @@ function staticPose(it) {                           // reduced motion: the photo
 
 if (reduced) {
   items.forEach(staticPose);
-  addEventListener('resize', () => items.forEach(staticPose));
+  addEventListener('resize', () => { items.forEach(staticPose); cues(); });
+  items.forEach(it => it.more && it.more.classList.add('still'));               // the cue's arrow does not bob
+  addEventListener('scroll', cues, { passive: true });
+  addEventListener('load', cues);
+  cues();
 } else {
   items.forEach(layout);
   addEventListener('resize', () => items.forEach(layout));
@@ -327,6 +354,7 @@ if (reduced) {
     const dt = Math.min(.25, (now - last) / 1000 || 0); last = now;
     const waiting = document.body.classList.contains('loading');                 // a home's own page: nothing starts under the loader
     for (const it of items) if (it.on && !it.section.classList.contains('started')) { if (!waiting) advance(it, dt); render(it, now / 1000); }
+    cues();
     requestAnimationFrame(tick);
   })(0);
   // for the menu (js/nav.js) and for checking from the console

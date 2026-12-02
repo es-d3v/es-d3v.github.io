@@ -4,6 +4,7 @@
 //   ?loader=hold   keep the loader looping
 //   ?noloader=1    skip the loader
 //   ?rm=1          force the reduced-motion path
+//   ?reveal=0.5    hold the photo coming out of the house at that progress (0..1), straight after the loader
 import { LOGO_SVG } from './logo-data.js';
 import { LINEART } from './lineart-data.js';
 import { addLock } from './lock.js';
@@ -299,8 +300,8 @@ function drawB(p) {
   }
 }
 
-function render(p) {
-  // photo: day -> night, then it fades away under the drawing
+// photo: day -> night, then it fades away under the drawing; the title and the scroll hint leave first
+function renderPhoto(p) {
   night.style.opacity = smooth(.02, .18, p);
   const gone = smooth(TB.fade[0], TB.fade[1], p);
   card.style.left = full.x + 'px'; card.style.top = full.y + 'px'; card.style.width = full.w + 'px'; card.style.height = full.h + 'px';
@@ -311,7 +312,10 @@ function render(p) {
   const tOut = smooth(.03, .12, p);
   title.style.opacity = 1 - tOut; title.style.transform = `translateY(${-tOut * 30}px)`;
   hint.style.opacity = 1 - smooth(0, .04, p);
+}
 
+function render(p) {
+  renderPhoto(p);
   drawB(p);
 
   // the real logo, part by part: outline inked from the roof peak outwards, chimney as the line passes it
@@ -393,23 +397,38 @@ function runLoader(ready) {
   });
 }
 
-// The house opens like a window: the photo is masked by the house silhouette, which grows until it covers the screen.
-function reveal() {
+// The house opens like a window: the photo is masked by the house silhouette, which grows from the loader logo's house
+// until it covers the photo. The photo and its title are first put exactly as the opening's first frame shows them
+// (render(0)), so the reveal only moves the mask and fades the logo out and the title in; nothing jumps when it ends.
+function revealFrame() {
+  renderPhoto(0);
+  // The mask is in the card's own coordinates; the logo is fixed to the viewport.
+  const r = card.getBoundingClientRect();
+  const S0 = L, S1 = Math.max(r.width * VB.w / BODY.w, r.height * VB.w / BODY.h) * 1.1, q = S1 / S0;
+  const c0 = { x: loaderC.x - r.left + S0 * BODY.x / VB.w, y: loaderC.y - r.top + S0 * BODY.y / VB.w };   // house body, over the logo
+  const c1 = { x: r.width / 2, y: r.height / 2 };                                                         // house body, over the photo
+  // One zoom about a fixed point, so the house grows steadily into place instead of sliding first and growing after.
+  const F = { x: (c1.x - q * c0.x) / (1 - q), y: (c1.y - q * c0.y) / (1 - q) };
+  card.style.webkitMaskImage = card.style.maskImage = 'url(assets/logo/house-mask.svg)';
+  return u => {
+    const S = S0 * Math.pow(q, easeInOut(u)), z = S / S0;
+    const cx = F.x + (c0.x - F.x) * z, cy = F.y + (c0.y - F.y) * z;
+    card.style.webkitMaskSize = card.style.maskSize = `${S}px ${S * VB.h / VB.w}px`;
+    card.style.webkitMaskPosition = card.style.maskPosition = `${cx - S * BODY.x / VB.w}px ${cy - S * BODY.y / VB.w}px`;
+    logo.style.opacity = 1 - smooth(0, .45, u);
+    title.style.opacity = hint.style.opacity = smooth(.55, 1, u);
+  };
+}
+function reveal(hold = null) {         // hold: stop at that progress and stay there (?reveal=)
   return new Promise(done => {
-    const S0 = L, S1 = Math.max(full.w * VB.w / BODY.w, full.h * VB.w / BODY.h) * 1.1;
-    const c0 = { x: loaderC.x - full.x + S0 * BODY.x / VB.w, y: loaderC.y - full.y + S0 * BODY.y / VB.w };
-    const c1 = { x: full.w / 2, y: full.h / 2 };
-    card.style.webkitMaskImage = card.style.maskImage = 'url(assets/logo/house-mask.svg)';
+    const frame = revealFrame();
+    frame(hold ?? 0);                  // under the green cover still, then the cover goes
     body.classList.remove('loading'); body.classList.add('revealing');
+    if (hold != null) return;
     const t0 = performance.now(), dur = 1300;
     (function tick(now) {
-      const u = clamp((now - t0) / dur), e = easeInOut(u);
-      const S = S0 * Math.pow(S1 / S0, e), cx = lerp(c0.x, c1.x, e), cy = lerp(c0.y, c1.y, e);
-      const size = `${S}px ${S * VB.h / VB.w}px`, pos = `${cx - S * BODY.x / VB.w}px ${cy - S * BODY.y / VB.w}px`;
-      card.style.webkitMaskSize = card.style.maskSize = size;
-      card.style.webkitMaskPosition = card.style.maskPosition = pos;
-      logo.style.opacity = 1 - smooth(0, .45, u);
-      title.style.opacity = smooth(.55, 1, u);
+      const u = clamp((now - t0) / dur);
+      frame(u);
       if (u < 1) return requestAnimationFrame(tick);
       card.style.webkitMaskImage = card.style.maskImage = 'none';
       body.classList.remove('revealing');
@@ -490,6 +509,8 @@ async function start() {
   let seen = false;
   try { seen = !!sessionStorage.getItem('cv-seen'); } catch (e) { /* storage blocked: show the loader */ }
   const skipLoader = fixedP != null || params.has('noloader') || (seen && params.get('loader') !== 'hold');
+  // ?reveal=: the loader as it stands when it leaves, and the reveal held at that progress (for screenshots)
+  if (params.has('reveal')) { await ready; loaderPose(); loaderFrame(FILL_DONE); return reveal(clamp(parseFloat(params.get('reveal')) || 0)); }
   if (!skipLoader) {
     await runLoader(ready);
     await reveal();
