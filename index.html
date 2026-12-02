@@ -47,21 +47,17 @@
     .reveal { opacity: 1; transform: none; }
     .prop-photo { opacity: 1; }
     .compass .ring { opacity: .8; transform: none; } .compass .spoke { stroke-dashoffset: 0; } .compass .pin-in { transform: none; }
+    .dock { display: grid !important; transform: translate(-50%, 0); }
+    .prop-go { display: inline-flex; }
   </style></noscript>
 </head>
-<body class="loading">
+<body class="loading has-dock">
 
 <header class="site-header" id="header">
   <a class="brand" href="#top" aria-label="Caffeine Villas, home">
     <span class="logo-slot" id="logo-slot"></span>
     <span class="wordmark" id="wordmark">Caffeine Villas</span>
   </a>
-  <nav class="nav" aria-label="Sections">
-    <a href="#home-heritage">Homes</a>
-    <a href="#amenities">Amenities</a>
-    <a href="#around">Around Wayanad</a>
-    <a href="#contact">Contact</a>
-  </nav>
   <a class="wa" href="https://api.whatsapp.com/send?phone=919108121723" rel="noopener">WhatsApp</a>
 </header>
 
@@ -99,15 +95,15 @@
 
 <main id="top">
 
-  <!-- The estate: the drone photo moves slower than the page, the text sits on its dark side -->
+  <!-- The estate: Heritage and the pool from above after dark, shown whole beside the text (it moves slower than the page); on a phone it sits above the text -->
   <section class="estate" id="estate">
-    <div class="estate-bg" data-parallax-bg=".3"><img src="img/photos/estate-drone-800.webp" srcset="img/photos/estate-drone-800.webp 800w, img/photos/estate-drone-1600.webp 1600w, img/photos/estate-drone-2400.webp 2400w" sizes="100vw" width="2400" height="1350" alt="Heritage and its lit forecourt seen from straight above at night, surrounded by dark plantation" loading="lazy" decoding="async"></div>
+    <div class="estate-bg" data-parallax-bg=".3"><img src="img/photos/estate-night-800.webp" srcset="img/photos/estate-night-800.webp 800w" sizes="(min-width: 900px) 40vw, 100vw" width="800" height="1262" alt="Heritage's tiled roofs, its stone forecourt and the lit pool seen from above after dark, with the lamps on" loading="lazy" decoding="async"></div>
     <div class="estate-text">
       <p class="kicker reveal">The estate</p>
       <h2 class="reveal">Three homes on one<br>coffee estate</h2>
       <p class="lede reveal">Caffeine Villas sits at Kaniyambetta, in the middle of Wayanad. Coffee grows under arecanut and coconut palms, there is a lotus pond among the trees, and the paddy fields begin where the plantation ends.</p>
       <p class="lede reveal">Heritage and Crater are old tiled houses, renovated. Beans is the new building. They share the pool, the grounds and the people who look after them.</p>
-      <p class="estate-cap reveal">Heritage and its forecourt, from above, at night.</p>
+      <p class="estate-cap reveal">Heritage, its forecourt and the pool, from above, after dark.</p>
     </div>
   </section>
 
@@ -118,7 +114,7 @@
       <svg class="prop-lines" aria-hidden="true"></svg>
       <div class="prop-title">
         <p class="kicker">The old tharavad</p>
-        <h2>Heritage</h2>
+        <div class="prop-name"><h2>Heritage</h2><a class="prop-go" href="heritage.html">See inside Heritage<span aria-hidden="true">&#8594;</span></a></div>
       </div>
     </div>
   </section>
@@ -148,7 +144,7 @@
       <svg class="prop-lines" aria-hidden="true"></svg>
       <div class="prop-title">
         <p class="kicker">The cottage with the sunken hall</p>
-        <h2>Crater</h2>
+        <div class="prop-name"><h2>Crater</h2><a class="prop-go" href="crater.html">See inside Crater<span aria-hidden="true">&#8594;</span></a></div>
       </div>
     </div>
   </section>
@@ -177,7 +173,7 @@
       <svg class="prop-lines" aria-hidden="true"></svg>
       <div class="prop-title">
         <p class="kicker">The new building</p>
-        <h2>Beans</h2>
+        <div class="prop-name"><h2>Beans</h2><a class="prop-go" href="beans.html">See inside Beans<span aria-hidden="true">&#8594;</span></a></div>
       </div>
     </div>
   </section>
@@ -264,9 +260,21 @@
   <p class="foot-line">Estd. 2019 &#183; Wayanad, Kerala</p>
 </footer>
 
+<nav class="dock" id="dock" aria-label="Go to">
+  <a class="dock-i" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 3.5l8.5 7.5"/><path d="M5.5 9.6V20h13V9.6"/><path d="M10 20v-5.5h4V20"/></svg><span>Home</span></a>
+  <a class="dock-i" href="#amenities"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h11v4.5A4.5 4.5 0 0 1 11.5 19h-2A4.5 4.5 0 0 1 5 14.5z"/><path d="M16 11h1.6a2.4 2.4 0 0 1 0 4.8H16"/><path d="M8.5 3.5v3M12.5 3.5v3"/></svg><span>Amenities</span></a>
+  <div class="dock-mid">
+    <div class="dock-pick" id="dock-pick"><a class="pick" href="#home-heritage" data-prop="heritage"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M8 46 50 14l42 32M8 46h84M30 46v38M36 46v38M64 46v38M70 46v38M22 84h56M40 90h20M44 84V60h12v24"/><path d="M19 46v6M81 46v6"/><path class="lit" d="M15 55h8l1.500 4-2 8h-7l-2-8zM77 55h8l1.500 4-2 8h-7l-2-8z"/></svg><span>Heritage</span></a><a class="pick" href="#home-crater" data-prop="crater"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M63.500 22.600A36 36 0 1 1 36.500 22.600M63.200 29A30 30 0 1 1 36.800 29"/><ellipse cx="50" cy="72" rx="12" ry="3.600"/><path class="lit" d="M50 8c7 20 13 38 9 52-2 8-5 12-9 12s-7-4-9-12c-4-14 2-32 9-52z"/></svg><span>Crater</span></a><a class="pick" href="#home-beans" data-prop="beans"><svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="30" cy="50" rx="17" ry="28" transform="rotate(-8 30 50)"/><path d="M30 24c9 14-9 38 0 52" transform="rotate(-8 30 50)"/><ellipse cx="70" cy="50" rx="17" ry="28" transform="rotate(8 70 50)"/><path d="M70 24c9 14-9 38 0 52" transform="rotate(8 70 50)"/></svg><span>Beans</span></a></div>
+    <a class="dock-homes" href="#home-heritage" role="button" aria-expanded="false" aria-controls="dock-pick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 20v-8.4L12 7.8l3.8 3.8V20"/><path d="M2.5 20v-5.4l2.9-2.9 2.8 2.8"/><path d="M21.500 20v-5.4l-2.9-2.9-2.8 2.800"/><path d="M1.500 20h21"/></svg><span>Homes</span></a>
+  </div>
+  <a class="dock-i" href="#around"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="m15.6 8.4-2.100 5.100-5.100 2.100 2.100-5.100z"/></svg><span>Around</span></a>
+  <a class="dock-i" href="#contact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11.500H10L5.500 20v-3.500H4z"/><path d="M8 9.500h8M8 12.500h5"/></svg><span>Contact</span></a>
+</nav>
+
 <script type="module" src="js/main.js"></script>
 <script type="module" src="js/content.js"></script>
 <script type="module" src="js/properties.js"></script>
 <script type="module" src="js/stops.js"></script>
+<script type="module" src="js/nav.js"></script>
 </body>
 </html>
