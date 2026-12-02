@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="robots" content="noindex">
+  <meta name="gallery-source" content="es-d3v/es-d3v.github.io@master">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Heritage — Caffeine Villas, Wayanad</title>
   <meta name="description" content="Heritage at Caffeine Villas, a coffee estate homestay in Wayanad, Kerala: a film of the house, its rooms and what is included.">
@@ -19,6 +20,7 @@
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/content.css">
   <link rel="stylesheet" href="css/tour.css">
+  <link rel="stylesheet" href="css/gallery.css">
   <noscript><style>
     body.loading { overflow: auto; height: auto; } body.loading::before, .logo, .film-intro, .film-bar, .film-acts, .film-big { display: none; }
     .film .film-card { bottom: 70px; visibility: visible; } .ch:first-child { display: block; } .reveal { opacity: 1; transform: none; }
@@ -140,6 +142,8 @@
       </div>
       <div class="strip-nav"><button type="button" class="strip-btn" data-dir="-1" aria-label="Previous photo">&#8592;</button><span class="strip-count" aria-hidden="true"></span><button type="button" class="strip-btn" data-dir="1" aria-label="Next photo">&#8594;</button></div>
     </div>
+    <!-- every photo in the home's folders, gallery/heritage/<category>/ and gallery/shared/<category>/ (js/gallery.js) -->
+    <div class="gal-open-wrap reveal"><button type="button" class="gal-open" hidden>View full gallery<span class="gal-n"></span></button></div>
     <div class="tour-close reveal">
       <a class="tour-cta" href="https://api.whatsapp.com/send?phone=919108121723" rel="noopener">Ask about Heritage on WhatsApp</a>
       <div class="tour-others"><span>The other homes</span><a class="link" href="crater.html">Crater</a><a class="link" href="beans.html">Beans</a><a class="link" href="./">The estate</a></div>
@@ -153,9 +157,12 @@
   <p class="foot-line">Estd. 2019 &#183; Wayanad, Kerala</p>
 </footer>
 
+<div class="gal" id="gallery" data-home="heritage" data-name="Heritage" role="dialog" aria-modal="true" aria-label="Heritage photo gallery" hidden></div>
+
 <script type="module" src="js/loader.js"></script>
 <script type="module" src="js/properties.js"></script>
 <script type="module" src="js/tour.js"></script>
 <script type="module" src="js/content.js"></script>
+<script type="module" src="js/gallery.js"></script>
 </body>
 </html>
