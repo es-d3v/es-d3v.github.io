@@ -43,15 +43,14 @@ if (dock) {
     if (go(a.getAttribute('href'))) { e.preventDefault(); open(false); }
   });
 
-  // the nav comes up once the opening has reached the finished logo, and marks where the page is
+  // the nav comes up once the page has been scrolled off the finished logo (where the scroll hint is), and marks where the page is
   const first = document.querySelector('.prop');
   const marks = [[items[0], () => 0], [homes, () => (first ? topOf(first) : Infinity)],
                  ...items.slice(1).map(a => [a, () => { const el = document.getElementById(a.getAttribute('href').slice(1)); return el ? topOf(el) : Infinity; }])];
   let lastY = -1, shown = false;
   (function tick() {
-    const cv = window.__cv, on = !document.body.classList.contains('loading') && (reduced || !cv || cv.p >= cv.LOGO_P - .002);
-    // once up it stays up: when the opening replays at the top (and holds the page), the nav is the way out
-    if (on && !shown) { shown = true; dock.classList.add('on'); }
+    const cv = window.__cv, on = !document.body.classList.contains('loading') && (reduced || !cv || cv.p > cv.LOGO_P + .012);
+    if (on !== shown) { shown = on; dock.classList.toggle('on', on); if (!on) open(false); }
     if (scrollY !== lastY) {
       lastY = scrollY;
       let now = marks[0][0];

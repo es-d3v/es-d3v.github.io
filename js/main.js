@@ -311,7 +311,8 @@ function renderPhoto(p) {
 
   const tOut = smooth(.03, .12, p);
   title.style.opacity = 1 - tOut; title.style.transform = `translateY(${-tOut * 30}px)`;
-  hint.style.opacity = 1 - smooth(0, .04, p);
+  // the scroll hint shows under the finished logo, when the page can be scrolled, and goes as soon as it is
+  hint.style.opacity = smooth(LOGO_P - .03, LOGO_P - .004, p) * (1 - smooth(LOGO_P + .004, LOGO_P + .024, p));
 }
 
 function render(p) {
@@ -416,7 +417,7 @@ function revealFrame() {
     card.style.webkitMaskSize = card.style.maskSize = `${S}px ${S * VB.h / VB.w}px`;
     card.style.webkitMaskPosition = card.style.maskPosition = `${cx - S * BODY.x / VB.w}px ${cy - S * BODY.y / VB.w}px`;
     logo.style.opacity = 1 - smooth(0, .45, u);
-    title.style.opacity = hint.style.opacity = smooth(.55, 1, u);
+    title.style.opacity = smooth(.55, 1, u);
   };
 }
 function reveal(hold = null) {         // hold: stop at that progress and stay there (?reveal=)
@@ -449,18 +450,16 @@ const PLAY_S = 7.5;       // seconds for the opening to play, photo to finished 
 const REWIND_S = 1.2;     // seconds to run back to the photo when the page returns to the very top
 const RUSH_S = 1.1;       // seconds to finish if the page is scrolled on before the play has ended
 const FAST_S = .35;       // seconds to finish a replay as soon as the page is scrolled
-const LOGO_PX = 80;       // how far down the page rests on the finished logo if it is scrolled during the play: under
-                          // one notch of a mouse wheel, so the next scroll visibly moves the logo
+const GO_P = .94;         // where the first pixel of scroll puts the sequence: the name under the logo is already going and the
+                          // logo is about to leave for the header, so the first scroll is felt at once (no stretch of nothing)
 let pCur = 0;
 const spanOf = () => opening.offsetHeight - window.innerHeight;
-const restOf = span => Math.min(LOGO_PX, span * .3);
-const logoY = () => opening.offsetTop + restOf(spanOf());
-// where the scroll alone would put the sequence: the finished logo down to the rest point, then the trip to the header
+const logoY = () => opening.offsetTop;
+// where the scroll alone would put the sequence: the finished logo at the very top, then the trip to the header
 function targetP() {
   const span = spanOf(), y = window.scrollY - opening.offsetTop;
   if (span <= 0) return 0;
-  const yL = restOf(span);
-  return y <= yL ? LOGO_P : LOGO_P + (1 - LOGO_P) * clamp((y - yL) / (span * .97 - yL));
+  return y <= 0 ? LOGO_P : GO_P + (1 - GO_P) * clamp(y / (span * .97));
 }
 let pDrawn = -1, lastT = 0, wait = 0, away = false, rewinding = false;
 let first = true;         // the opening has not yet reached the finished logo on this visit
