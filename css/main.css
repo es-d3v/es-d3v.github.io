@@ -1,0 +1,75 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--green); color: var(--gold-light); font: 16px/1.6 var(--font-body); overflow-x: hidden; }
+body.loading { overflow: hidden; height: 100vh; }
+/* The loader always plays on plain green, even when the page opens part-way down (a reload, or a link to #contact). */
+body.loading::before { content: ""; position: fixed; inset: 0; z-index: 34; background: var(--green); }
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing: .08em; text-transform: uppercase; margin: 0; }
+.kicker { font-size: .78rem; letter-spacing: .32em; text-transform: uppercase; color: var(--gold); margin: 0 0 .8em; }
+
+/* ---------- header ---------- */
+.site-header { position: fixed; z-index: 30; inset: 0 0 auto 0; height: var(--header-h); padding: 0 var(--gutter); display: flex; align-items: center; gap: 24px;
+  transition: opacity .5s var(--ease); }
+.site-header::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--green); opacity: var(--hdr, 0); border-bottom: 1px solid var(--green-3); }
+.loading .site-header { opacity: 0; pointer-events: none; }
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; margin-right: auto; }
+.logo-slot { width: 44px; height: 42px; flex: none; }
+.wordmark { font-family: var(--font-display); letter-spacing: .2em; text-transform: uppercase; color: var(--gold); font-size: 1rem; white-space: nowrap; opacity: 0; }
+.nav { display: flex; gap: 28px; }
+.nav a { text-decoration: none; font-size: .82rem; letter-spacing: .16em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+.nav a:hover, .nav a:focus-visible { color: var(--gold-light); }
+.wa { text-decoration: none; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--green); background: var(--gold); padding: 10px 18px; border-radius: 999px; }
+.wa:hover, .wa:focus-visible { background: var(--gold-light); }
+@media (max-width: 760px) { .nav { display: none; } .wordmark { font-size: .85rem; letter-spacing: .14em; } }
+
+/* ---------- opening sequence ---------- */
+.opening { height: 780vh; position: relative; }
+@media (max-width: 760px), (orientation: portrait) { .opening { height: 580vh; } }
+.stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--green); }
+.card { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; will-change: clip-path, transform; background: var(--green-2);
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.loading .card { opacity: 0; }
+.card .ph { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
+#ph-night { opacity: 0; will-change: opacity; }
+.card::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: var(--shade, 1);
+  background: linear-gradient(180deg, rgba(3,34,10,.55) 0, rgba(3,34,10,0) 22%, rgba(3,34,10,0) 55%, rgba(3,34,10,.7) 100%); }
+
+.lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.title { position: absolute; left: 0; right: 0; bottom: 14vh; text-align: center; padding: 0 var(--gutter); color: #fff; will-change: opacity, transform; }
+.title h1 { font-size: clamp(2.2rem, 7vw, 6rem); letter-spacing: .14em; line-height: 1.05; text-shadow: 0 2px 30px rgba(0,0,0,.45); }
+.title .kicker { color: var(--gold-light); }
+.tagline { font-size: clamp(1rem, 2.1vw, 1.5rem); margin: .7em 0 0; color: var(--gold-light); letter-spacing: .04em; }
+.loading .title, .loading .hint, .loading .welcome { opacity: 0 !important; }
+
+.logo { position: fixed; z-index: 35; left: 0; top: 0; transform-origin: 0 0; will-change: transform, opacity; pointer-events: none; }
+
+.lockup { position: absolute; left: 50%; transform: translate(-50%, 0); text-align: center; opacity: 0; white-space: nowrap; will-change: opacity, transform; }
+.lockup p { margin: 0; }
+.lockup-name { font-family: var(--font-display); font-size: clamp(1.5rem, 3.6vw, 2.9rem); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.lockup-estd { font-size: clamp(.62rem, 1vw, .8rem); letter-spacing: .5em; text-transform: uppercase; color: var(--gold); margin-top: .5em !important; }
+.lockup-tag { font-size: clamp(.85rem, 1.5vw, 1.1rem); color: var(--gold-light); margin-top: .35em !important; }
+.logo svg { display: block; width: 100%; height: auto; overflow: visible; }
+.logo .house-outline { stroke-dasharray: 1; }
+.logo .bean { will-change: transform, opacity; }
+
+.welcome { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; padding: 0 var(--gutter); opacity: 0; }
+.welcome-line { font-family: var(--font-display); font-size: clamp(1.4rem, 3.4vw, 2.8rem); letter-spacing: .04em; margin: 0; color: var(--gold-light); }
+
+.hint { position: absolute; left: 50%; bottom: 3.5vh; transform: translateX(-50%); display: grid; justify-items: center; gap: 8px; font-size: .68rem; letter-spacing: .3em; text-transform: uppercase; color: #fff; }
+.hint i { width: 1px; height: 34px; background: linear-gradient(#fff, transparent); animation: hint 1.8s var(--ease) infinite; transform-origin: top; }
+@keyframes hint { 0% { transform: scaleY(0); } 60% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+
+/* portrait: the photo sits in the top half, title below it on green */
+@media (orientation: portrait) {
+  .title { bottom: auto; top: 56vh; }
+  .card::after { background: linear-gradient(180deg, rgba(3,34,10,.5) 0, rgba(3,34,10,0) 30%, rgba(3,34,10,0) 70%, rgba(3,34,10,.95) 100%); }
+}
+
+/* ---------- reduced motion: no pin, static opening ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .opening { height: 100vh; }
+  .hint i { animation: none; }
+}

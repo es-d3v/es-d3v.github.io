@@ -1,0 +1,19 @@
+/* Caffeine Villas — design tokens. Colours are sampled from the logo sign. */
+:root {
+  --green: #03220a;        /* logo background */
+  --green-2: #0a3215;      /* raised surfaces on green */
+  --green-3: #164a24;      /* hairlines on green */
+  --gold: #bb9d4f;         /* lettering gold on the sign: text and buttons */
+  --gold-mark: #b0862a;    /* the logo mark's warmer gold: logo, pour */
+  --gold-light: #e7d39a;   /* highlights, text on green */
+  --gold-dim: #8f7a35;
+  --cream: #f4efe2;        /* reading surface */
+  --ink: #14201a;          /* text on cream */
+
+  --font-display: Marcellus, Candara, Optima, "Gill Sans", serif;   /* wordmark and headings: chosen by the owner against the sign */
+  --font-body: "Maven Pro", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;   /* tagline and text */
+
+  --header-h: 64px;
+  --gutter: clamp(16px, 4vw, 56px);
+  --ease: cubic-bezier(.22, .61, .36, 1);
+}
