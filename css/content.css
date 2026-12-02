@@ -241,7 +241,6 @@ ul.places li { grid-template-columns: minmax(0, 1fr) auto; }
 .dock-shade.on { opacity: 1; pointer-events: auto; }
 .jump-veil { position: fixed; inset: 0; z-index: 43; background: var(--green); opacity: 0; pointer-events: none; transition: opacity .22s linear; }
 .jump-veil.on { opacity: 1; }
-.has-dock .hint { bottom: calc(3.5vh + var(--dock-h)); }
 .has-dock .foot { padding-bottom: calc(clamp(48px, 6vw, 80px) + var(--dock-h)); }
 .loading .dock { display: none; }
 @media (prefers-reduced-motion: reduce) { .dock, .pick, .jump-veil { transition: none; } .prop.done .prop-go { animation: none; } }
