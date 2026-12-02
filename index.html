@@ -1,651 +1,277 @@
-<!DOCTYPE html>
-<html lang="en" dir="ltr">
-
+<!doctype html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Caffeine Villa</title>
-  <link rel="icon" href="icons/caff-villa.ico">
-  <!-- Bootstrap load -->
-  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css" integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
-  <script src="https://code.jquery.com/jquery-3.2.1.slim.min.js" integrity="sha384-KJ3o2DKtIkvYIK3UENzmM7KCkRr/rE9/Qpg6aAZGJwFDMVNA/GpGFF93hXpG5KkN" crossorigin="anonymous"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js" integrity="sha384-ApNbgh9B+Y1QKtv3Rn7W3mgPxhU9K/ScQsAP7hUibX39j7fakFPskvXusvfa0b4Q" crossorigin="anonymous"></script>
-  <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js" integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl" crossorigin="anonymous"></script>
-
-  <!-- Fontawesome -->
-  <script defer src="https://use.fontawesome.com/releases/v5.0.7/js/all.js"></script>
-
-  <!-- Google fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Ubuntu:wght@300;400&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Acme&family=Bilbo+Swash+Caps&family=Josefin+Sans&family=Londrina+Solid:wght@900&family=Yanone+Kaffeesatz&display=swap" rel="stylesheet">
-  <!-- Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Caffeine Villas — coffee estate homestay, Wayanad</title>
+  <meta name="description" content="Caffeine Villas: three homes on a coffee estate in Wayanad, Kerala. Where every morning is a fresh brew.">
+  <meta name="theme-color" content="#03220a">
+  <link rel="canonical" href="https://es-d3v.github.io/">
+  <!-- link previews (WhatsApp, Facebook, X) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Caffeine Villas">
+  <meta property="og:title" content="Caffeine Villas — coffee estate homestay, Wayanad">
+  <meta property="og:description" content="Three homes on a coffee estate in Wayanad, Kerala. Where every morning is a fresh brew.">
+  <meta property="og:url" content="https://es-d3v.github.io/">
+  <meta property="og:image" content="https://es-d3v.github.io/assets/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Heritage house at Caffeine Villas, with the logo and name">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "LodgingBusiness", "name": "Caffeine Villas", "url": "https://es-d3v.github.io/",
+   "image": "https://es-d3v.github.io/assets/share.jpg", "telephone": "+919108121723",
+   "address": {"@type": "PostalAddress", "streetAddress": "Caffeine Villa Road, Varadoor", "addressLocality": "Kaniyambetta", "addressRegion": "Kerala", "postalCode": "673591", "addressCountry": "IN"},
+   "geo": {"@type": "GeoCoordinates", "latitude": 11.7048968, "longitude": 76.1065201}}
+  </script>
+  <link rel="icon" href="assets/icons/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="assets/logo/favicon.svg">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="preload" as="font" href="assets/fonts/marcellus-regular.woff2" type="font/woff2" crossorigin>
+  <link rel="preload" as="image" href="img/opening/day.webp" type="image/webp">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/content.css">
+  <!-- without JavaScript: no loader, no pinned animations, everything visible -->
+  <noscript><style>
+    body.loading { overflow: auto; height: auto; }
+    body.loading::before { display: none; }
+    .site-header { --hdr: 1; }
+    body.loading .card, body.loading .site-header { opacity: 1; pointer-events: auto; }
+    body.loading .title { opacity: 1 !important; }
+    .opening, .prop { height: 100vh; }
+    .logo, .hint, .prop-lines { display: none; }
+    .reveal { opacity: 1; transform: none; }
+    .prop-photo { opacity: 1; }
+    .compass .ring { opacity: .8; transform: none; } .compass .spoke { stroke-dashoffset: 0; } .compass .pin-in { transform: none; }
+  </style></noscript>
 </head>
-<!-- ************************************************************************************************************ -->
+<body class="loading">
 
-<body>
-  <div class="container-fluid">
-    <!-- Nav Bar -->
-    <nav id="topNav" class="navbar fixed-to navbar-expand-lg navbar-dark">
-      <a class="navbar-brand" href="#">caffeine villa</a>
-      <button class="navbar-toggler" type="button" data-toggle="collapse" data-target=".navbar-collapse">
-        <span class="navbar-toggler-icon"></span></button>
-      <div class="navbar-collapse collapse">
-        <ul class="navbar-nav">
-          <li class="nav-item"> <a class="nav-link" href="#introduction">home</a> </li>
-          <li class="nav-item"> <a class="nav-link" href="#facilities">facilities</a> </li>
-          <li class="nav-item"> <a class="nav-link" href="#gallery">gallery</a> </li>
+<header class="site-header" id="header">
+  <a class="brand" href="#top" aria-label="Caffeine Villas, home">
+    <span class="logo-slot" id="logo-slot"></span>
+    <span class="wordmark" id="wordmark">Caffeine Villas</span>
+  </a>
+  <nav class="nav" aria-label="Sections">
+    <a href="#home-heritage">Homes</a>
+    <a href="#amenities">Amenities</a>
+    <a href="#around">Around Wayanad</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <a class="wa" href="https://api.whatsapp.com/send?phone=919108121723" rel="noopener">WhatsApp</a>
+</header>
+
+<!-- The animated logo lives outside the scrolling page, so it can travel to the header without being carried off. -->
+<div class="logo" id="logo" aria-hidden="true"></div>
+
+<section class="opening" id="opening" aria-label="Caffeine Villas">
+  <div class="stage" id="stage">
+    <div class="card" id="card">
+      <picture><source srcset="img/opening/day.webp" type="image/webp"><img class="ph" id="ph-day" src="img/opening/day.jpg" alt="The Heritage house at Caffeine Villas under a green leaf canopy, by day" width="1264" height="688"></picture>
+      <picture><source srcset="img/opening/night.webp" type="image/webp"><img class="ph" id="ph-night" src="img/opening/night.jpg" alt="" width="1264" height="688"></picture>
+    </div>
+    <canvas class="lines" id="lines" aria-hidden="true"></canvas>
+
+    <div class="title" id="title">
+      <p class="kicker">Wayanad · Estd. 2019</p>
+      <h1>Caffeine Villas</h1>
+      <p class="tagline">Where every morning is a fresh brew</p>
+    </div>
+
+    <div class="lockup" id="lockup" aria-hidden="true">
+      <p class="lockup-name">Caffeine Villas</p>
+      <p class="lockup-estd">Estd. 2019</p>
+      <p class="lockup-tag">Where every morning is a fresh brew</p>
+    </div>
+
+    <div class="welcome" id="welcome">
+      <p class="kicker">A coffee estate homestay</p>
+      <p class="welcome-line">Three homes among coffee, arecanut and paddy.</p>
+    </div>
+
+    <div class="hint" id="hint" aria-hidden="true"><span>Scroll</span><i></i></div>
+  </div>
+</section>
+
+<main id="top">
+
+  <!-- The estate: the drone photo moves slower than the page, the text sits on its dark side -->
+  <section class="estate" id="estate">
+    <div class="estate-bg" data-parallax-bg=".3"><img src="img/photos/estate-drone-800.webp" srcset="img/photos/estate-drone-800.webp 800w, img/photos/estate-drone-1600.webp 1600w, img/photos/estate-drone-2400.webp 2400w" sizes="100vw" width="2400" height="1350" alt="Heritage and its lit forecourt seen from straight above at night, surrounded by dark plantation" loading="lazy" decoding="async"></div>
+    <div class="estate-text">
+      <p class="kicker reveal">The estate</p>
+      <h2 class="reveal">Three homes on one<br>coffee estate</h2>
+      <p class="lede reveal">Caffeine Villas sits at Kaniyambetta, in the middle of Wayanad. Coffee grows under arecanut and coconut palms, there is a lotus pond among the trees, and the paddy fields begin where the plantation ends.</p>
+      <p class="lede reveal">Heritage and Crater are old tiled houses, renovated. Beans is the new building. They share the pool, the grounds and the people who look after them.</p>
+      <p class="estate-cap reveal">Heritage and its forecourt, from above, at night.</p>
+    </div>
+  </section>
+
+  <!-- Heritage: a drawn icon turns into its photo, then the text and photos -->
+  <section class="prop" id="home-heritage" data-prop="heritage" aria-label="Heritage">
+    <div class="prop-stage">
+      <img class="prop-photo" src="img/photos/h-night-800.webp" srcset="img/photos/h-night-800.webp 800w, img/photos/h-night-1600.webp 1600w, img/photos/h-night-2400.webp 2400w" sizes="100vw" width="2400" height="1600" alt="The lantern-lit front pavilion of Heritage at night" loading="lazy" decoding="async">
+      <svg class="prop-lines" aria-hidden="true"></svg>
+      <div class="prop-title">
+        <p class="kicker">The old tharavad</p>
+        <h2>Heritage</h2>
+      </div>
+    </div>
+  </section>
+  <section class="prop-body" aria-label="Heritage details">
+    <div class="prop-text reveal">
+      <p class="panel-copy">A long tiled house with a slatted timber veranda, red-oxide floors and an open pavilion with polished granite seats. Behind it are the campfire court and the wings mural.</p>
+      <ul class="facts"><li><b>3</b><span>bedrooms</span></li><li><b>3</b><span>bathrooms</span></li><li><b>10</b><span>guests</span></li></ul>
+      <div class="links"><a class="link" href="https://www.airbnb.co.in/rooms/41034434" target="_blank" rel="noopener">Heritage on Airbnb</a><a class="link" href="https://www.airbnb.co.in/rooms/51093157" target="_blank" rel="noopener">Heritage + Crater together</a></div>
+    </div>
+    <div class="strip-wrap reveal">
+      <div class="strip" tabindex="0" aria-label="Heritage photos. Swipe or use the arrow keys.">
+        <figure class="snap"><img src="img/photos/h-front-800.webp" srcset="img/photos/h-front-800.webp 800w, img/photos/h-front-1600.webp 1600w, img/photos/h-front-2400.webp 2400w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="2400" height="1600" alt="Heritage from the stone forecourt: veranda, pavilion and bedroom wing" loading="lazy" decoding="async"><figcaption>Front</figcaption></figure>
+        <figure class="snap"><img src="img/photos/h-pavilion-800.webp" srcset="img/photos/h-pavilion-800.webp 800w, img/photos/h-pavilion-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="Inside the pavilion, looking to the carved main door" loading="lazy" decoding="async"><figcaption>Pavilion</figcaption></figure>
+        <figure class="snap"><img src="img/photos/h-veranda-800.webp" srcset="img/photos/h-veranda-800.webp 800w, img/photos/h-veranda-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="The veranda with its timber slat screen and red-oxide floor" loading="lazy" decoding="async"><figcaption>Veranda</figcaption></figure>
+        <figure class="snap"><img src="img/photos/h-back-800.webp" srcset="img/photos/h-back-800.webp 800w, img/photos/h-back-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="The back of Heritage: the campfire court and the wings mural, through the leaves" loading="lazy" decoding="async"><figcaption>Back</figcaption></figure>
+        <figure class="snap"><img src="img/photos/h-bed3-800.webp" srcset="img/photos/h-bed3-800.webp 800w, img/photos/h-bed3-1440.webp 1440w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1440" height="1080" alt="A Heritage bedroom with a double bed, timber ceiling and carved shutter window" loading="lazy" decoding="async"><figcaption>Bedroom</figcaption></figure>
+        <figure class="snap"><img src="img/photos/h-bed1-800.webp" srcset="img/photos/h-bed1-800.webp 800w, img/photos/h-bed1-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="A Heritage bedroom with a maroon wall and timber ceiling" loading="lazy" decoding="async"><figcaption>Bedroom</figcaption></figure>
+        <figure class="snap"><img src="img/photos/h-bunk-800.webp" srcset="img/photos/h-bunk-800.webp 800w, img/photos/h-bunk-1440.webp 1440w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1440" height="1080" alt="The Heritage bunk room" loading="lazy" decoding="async"><figcaption>Bunk room</figcaption></figure>
+        <figure class="snap"><img src="img/photos/h-bath-800.webp" srcset="img/photos/h-bath-800.webp 800w, img/photos/h-bath-1440.webp 1440w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1440" height="960" alt="A Heritage bathroom with a shower, tan tiles and a timber ceiling" loading="lazy" decoding="async"><figcaption>Bathroom</figcaption></figure>
+      </div>
+      <div class="strip-nav"><button type="button" class="strip-btn" data-dir="-1" aria-label="Previous photo">&#8592;</button><span class="strip-count" aria-hidden="true"></span><button type="button" class="strip-btn" data-dir="1" aria-label="Next photo">&#8594;</button></div>
+    </div>
+  </section>
+  <!-- Crater: a drawn icon turns into its photo, then the text and photos -->
+  <section class="prop" id="home-crater" data-prop="crater" aria-label="Crater">
+    <div class="prop-stage">
+      <img class="prop-photo" src="img/photos/c-fire-800.webp" srcset="img/photos/c-fire-800.webp 800w, img/photos/c-fire-1600.webp 1600w, img/photos/c-fire-2400.webp 2400w" sizes="100vw" width="2400" height="1600" alt="A campfire burning in Crater's fire-pit ring at night" loading="lazy" decoding="async">
+      <svg class="prop-lines" aria-hidden="true"></svg>
+      <div class="prop-title">
+        <p class="kicker">The cottage with the sunken hall</p>
+        <h2>Crater</h2>
+      </div>
+    </div>
+  </section>
+  <section class="prop-body" aria-label="Crater details">
+    <div class="prop-text reveal">
+      <p class="panel-copy">A tiled cottage named for what is inside: a railed sleeping pit sunk into the hall, under a dark timber ceiling. Its lawn holds the round campfire ring.</p>
+      <ul class="facts"><li><b>2</b><span>bedrooms</span></li><li><b>2</b><span>bathrooms</span></li><li><b>11</b><span>guests</span></li></ul>
+      <div class="links"><a class="link" href="https://www.airbnb.co.in/rooms/51093384" target="_blank" rel="noopener">Crater on Airbnb</a><a class="link" href="https://www.airbnb.co.in/rooms/51093157" target="_blank" rel="noopener">Heritage + Crater together</a></div>
+    </div>
+    <div class="strip-wrap reveal">
+      <div class="strip" tabindex="0" aria-label="Crater photos. Swipe or use the arrow keys.">
+        <figure class="snap"><img src="img/photos/c-front-800.webp" srcset="img/photos/c-front-800.webp 800w, img/photos/c-front-1440.webp 1440w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1440" height="960" alt="The front of the Crater cottage, with a tree in its lawn" loading="lazy" decoding="async"><figcaption>Front</figcaption></figure>
+        <figure class="snap"><img src="img/photos/c-back-800.webp" srcset="img/photos/c-back-800.webp 800w, img/photos/c-back-1600.webp 1600w, img/photos/c-back-2400.webp 2400w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="2400" height="1600" alt="The back of Crater: its porch and the round campfire ring in the lawn" loading="lazy" decoding="async"><figcaption>Back</figcaption></figure>
+        <figure class="snap"><img src="img/photos/c-porch-800.webp" srcset="img/photos/c-porch-800.webp 800w, img/photos/c-porch-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="Looking out from Crater's porch to the campfire ring and plantation" loading="lazy" decoding="async"><figcaption>From the porch</figcaption></figure>
+        <figure class="snap"><img src="img/photos/c-hall-800.webp" srcset="img/photos/c-hall-800.webp 800w, img/photos/c-hall-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="The sunken hall: two beds in a railed pit under a timber ceiling" loading="lazy" decoding="async"><figcaption>Sunken hall</figcaption></figure>
+        <figure class="snap"><img src="img/photos/c-hall2-800.webp" srcset="img/photos/c-hall2-800.webp 800w, img/photos/c-hall2-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="The sunken hall seen from above" loading="lazy" decoding="async"><figcaption>From above</figcaption></figure>
+        <figure class="snap"><img src="img/photos/c-bed2-800.webp" srcset="img/photos/c-bed2-800.webp 800w, img/photos/c-bed2-1440.webp 1440w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1440" height="960" alt="Crater's second bedroom, with an arched blue niche" loading="lazy" decoding="async"><figcaption>Bedroom</figcaption></figure>
+        <figure class="snap tall"><img src="img/photos/c-bath-800.webp" srcset="img/photos/c-bath-800.webp 800w, img/photos/c-bath-1440.webp 1440w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1440" height="2160" alt="A Crater bathroom" loading="lazy" decoding="async"><figcaption>Bathroom</figcaption></figure>
+      </div>
+      <div class="strip-nav"><button type="button" class="strip-btn" data-dir="-1" aria-label="Previous photo">&#8592;</button><span class="strip-count" aria-hidden="true"></span><button type="button" class="strip-btn" data-dir="1" aria-label="Next photo">&#8594;</button></div>
+    </div>
+  </section>
+  <!-- Beans: a drawn icon turns into its photo, then the text and photos -->
+  <section class="prop" id="home-beans" data-prop="beans" aria-label="Beans">
+    <div class="prop-stage">
+      <img class="prop-photo" src="img/photos/b-front-800.webp" srcset="img/photos/b-front-800.webp 800w, img/photos/b-front-1600.webp 1600w, img/photos/b-front-2400.webp 2400w" sizes="100vw" width="2400" height="1600" alt="Beans: two gabled two-storey blocks joined by an open link" loading="lazy" decoding="async">
+      <svg class="prop-lines" aria-hidden="true"></svg>
+      <div class="prop-title">
+        <p class="kicker">The new building</p>
+        <h2>Beans</h2>
+      </div>
+    </div>
+  </section>
+  <section class="prop-body" aria-label="Beans details">
+    <div class="prop-text reveal">
+      <p class="panel-copy">Two gabled blocks joined by an open link, with eight en-suite rooms: balconies upstairs, sit-outs below, and the palms and paddy in front. Take the whole building or a single floor of four rooms.</p>
+      <ul class="facts"><li><b>8</b><span>bedrooms</span></li><li><b>8</b><span>bathrooms</span></li><li><b>16+</b><span>guests</span></li></ul>
+      <div class="links"><a class="link" href="https://www.airbnb.co.in/rooms/1062834297140533176" target="_blank" rel="noopener">Whole building</a><a class="link" href="https://www.airbnb.co.in/rooms/1062814338989110276" target="_blank" rel="noopener">Upper floor, 4 rooms</a><a class="link" href="https://www.airbnb.co.in/rooms/1089128051527233533" target="_blank" rel="noopener">Ground floor, 4 rooms</a></div>
+    </div>
+    <div class="strip-wrap reveal">
+      <div class="strip" tabindex="0" aria-label="Beans photos. Swipe or use the arrow keys.">
+        <figure class="snap"><img src="img/photos/b-setting-800.webp" srcset="img/photos/b-setting-800.webp 800w, img/photos/b-setting-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="Beans among arecanut palms, with the play area in front" loading="lazy" decoding="async"><figcaption>In its setting</figcaption></figure>
+        <figure class="snap"><img src="img/photos/b-night-800.webp" srcset="img/photos/b-night-800.webp 800w, img/photos/b-night-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="Beans lit up at night" loading="lazy" decoding="async"><figcaption>At night</figcaption></figure>
+        <figure class="snap"><img src="img/photos/b-room1-800.webp" srcset="img/photos/b-room1-800.webp 800w, img/photos/b-room1-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="A Beans room with a slatted green wall panel" loading="lazy" decoding="async"><figcaption>Room</figcaption></figure>
+        <figure class="snap"><img src="img/photos/b-room2-800.webp" srcset="img/photos/b-room2-800.webp 800w, img/photos/b-room2-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="A Beans room with a textured green wall" loading="lazy" decoding="async"><figcaption>Room</figcaption></figure>
+        <figure class="snap"><img src="img/photos/b-sitout-800.webp" srcset="img/photos/b-sitout-800.webp 800w, img/photos/b-sitout-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="A ground-floor sit-out at night under pendant lamps" loading="lazy" decoding="async"><figcaption>Sit-out</figcaption></figure>
+        <figure class="snap tall"><img src="img/photos/b-bath-800.webp" srcset="img/photos/b-bath-800.webp 800w, img/photos/b-bath-1440.webp 1440w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1440" height="2560" alt="A Beans en-suite bathroom" loading="lazy" decoding="async"><figcaption>Bathroom</figcaption></figure>
+      </div>
+      <div class="strip-nav"><button type="button" class="strip-btn" data-dir="-1" aria-label="Previous photo">&#8592;</button><span class="strip-count" aria-hidden="true"></span><button type="button" class="strip-btn" data-dir="1" aria-label="Next photo">&#8594;</button></div>
+    </div>
+  </section>
+
+  <!-- Amenities -->
+  <section class="amenities" id="amenities">
+    <div class="amenities-text reveal">
+      <p class="kicker">Shared by the three homes</p>
+      <h2>Amenities</h2>
+      <ul class="amen"><li>Swimming pool, open 9 am to 10 pm</li><li>Campfire on request</li><li>Barbecue on request</li><li>Home-cooked vegetarian breakfast on request</li><li>Plantation walk</li><li>Children's play area and court</li><li>Wifi</li><li>Hot water</li><li>Free parking</li><li>Caretaker on site</li><li>Board games</li><li>Kitchen for light cooking</li></ul>
+      <p class="note">No air conditioning. No pets. Check-in from 12 pm, check-out by 10 am.</p>
+    </div>
+    <figure class="frame amenities-photo reveal" data-parallax-inner=".1"><img class="frame-img" src="img/photos/pool-day-800.webp" srcset="img/photos/pool-day-800.webp 800w, img/photos/pool-day-1600.webp 1600w" sizes="(min-width: 900px) 44vw, 100vw" width="1600" height="1240" alt="The swimming pool with Heritage's tiled roofs and palms behind" loading="lazy" decoding="async"></figure>
+  </section>
+
+  <!-- Around Wayanad: the compass stays in view while the list scrolls; numbers on it match the list -->
+  <section class="around" id="around">
+    <div class="around-head reveal">
+      <p class="kicker">From the estate</p>
+      <h2>Around Wayanad</h2>
+      <p class="lede">Caffeine Villas is at Varadoor, near Kaniyambetta, close to the middle of the district. Most of what people come to Wayanad for is within an hour's drive.</p>
+    </div>
+    <div class="around-map reveal">
+      <svg class="compass" viewBox="-34 -34 668 668" role="img" aria-label="Where the places in the list lie around Caffeine Villas, by direction and straight-line distance"><circle class="ring" cx="300" cy="300" r="90"/><text class="ring-t" x="384" y="294" text-anchor="end">10 km</text><circle class="ring" cx="300" cy="300" r="180"/><text class="ring-t" x="474" y="294" text-anchor="end">20 km</text><circle class="ring" cx="300" cy="300" r="270"/><text class="ring-t" x="564" y="294" text-anchor="end">30 km</text><path class="north" d="M300 22.0 v-14 m-5 6 l5 -6 l5 6"/><text class="north-t" x="300" y="2.0" text-anchor="middle">N</text><line class="way" x1="39.5" y1="200.0" x2="26.1" y2="194.9"/><text class="way-t" x="9.3" y="192.4" text-anchor="middle">Kannur</text><line class="way" x1="169.0" y1="546.3" x2="162.3" y2="559.1"/><text class="way-t" x="153.8" y="578.9" text-anchor="middle">Kozhikode</text><line class="way" x1="497.3" y1="102.7" x2="507.5" y2="92.5"/><text class="way-t" x="520.2" y="83.8" text-anchor="middle">Mysuru &#183; Bengaluru</text><line class="spoke" data-i="1" x1="300" y1="300" x2="266.9" y2="265.7" pathLength="1" style="--d:0.30s"/><line class="spoke" data-i="2" x1="300" y1="300" x2="199.7" y2="203.1" pathLength="1" style="--d:0.35s"/><line class="spoke" data-i="3" x1="300" y1="300" x2="285.5" y2="182.1" pathLength="1" style="--d:0.40s"/><line class="spoke" data-i="4" x1="300" y1="300" x2="191.8" y2="96.6" pathLength="1" style="--d:0.45s"/><line class="spoke" data-i="5" x1="300" y1="300" x2="256.4" y2="52.7" pathLength="1" style="--d:0.50s"/><line class="spoke" data-i="6" x1="300" y1="300" x2="453.7" y2="338.3" pathLength="1" style="--d:0.55s"/><line class="spoke" data-i="7" x1="300" y1="300" x2="555.8" y2="335.9" pathLength="1" style="--d:0.60s"/><line class="spoke" data-i="8" x1="300" y1="300" x2="364.0" y2="388.1" pathLength="1" style="--d:0.65s"/><line class="spoke" data-i="9" x1="300" y1="300" x2="401.9" y2="388.6" pathLength="1" style="--d:0.70s"/><line class="spoke" data-i="10" x1="300" y1="300" x2="425.9" y2="378.7" pathLength="1" style="--d:0.75s"/><line class="spoke" data-i="11" x1="300" y1="300" x2="429.1" y2="477.7" pathLength="1" style="--d:0.80s"/><line class="spoke" data-i="12" x1="300" y1="300" x2="276.5" y2="394.3" pathLength="1" style="--d:0.85s"/><line class="spoke" data-i="13" x1="300" y1="300" x2="355.6" y2="493.8" pathLength="1" style="--d:0.90s"/><line class="spoke" data-i="14" x1="300" y1="300" x2="283.1" y2="492.8" pathLength="1" style="--d:0.95s"/><line class="spoke" data-i="15" x1="300" y1="300" x2="153.6" y2="333.8" pathLength="1" style="--d:1.00s"/><line class="spoke" data-i="16" x1="300" y1="300" x2="221.1" y2="461.8" pathLength="1" style="--d:1.05s"/><line class="spoke" data-i="17" x1="300" y1="300" x2="216.5" y2="487.5" pathLength="1" style="--d:1.10s"/><g class="pin" data-i="1" transform="translate(266.9 265.7)"><g class="pin-in" style="--d:0.50s"><circle r="12.5"/><text y="4.3" text-anchor="middle">1</text></g><title>Panamaram, 7 km by road</title></g><g class="pin" data-i="2" transform="translate(199.7 203.1)"><g class="pin-in" style="--d:0.55s"><circle r="12.5"/><text y="4.3" text-anchor="middle">2</text></g><title>Mananthavady, 20 km by road</title></g><g class="pin" data-i="3" transform="translate(285.5 182.1)"><g class="pin-in" style="--d:0.60s"><circle r="12.5"/><text y="4.3" text-anchor="middle">3</text></g><title>Kuruvadweep, 21 km by road</title></g><g class="pin" data-i="4" transform="translate(191.8 96.6)"><g class="pin-in" style="--d:0.65s"><circle r="12.5"/><text y="4.3" text-anchor="middle">4</text></g><title>Thirunelli Temple, 37 km by road</title></g><g class="pin" data-i="5" transform="translate(256.4 52.7)"><g class="pin-in" style="--d:0.70s"><circle r="12.5"/><text y="4.3" text-anchor="middle">5</text></g><title>Tholpetty, 39 km by road</title></g><g class="pin" data-i="6" transform="translate(453.7 338.3)"><g class="pin-in" style="--d:0.75s"><circle r="12.5"/><text y="4.3" text-anchor="middle">6</text></g><title>Sulthan Bathery, 22 km by road</title></g><g class="pin" data-i="7" transform="translate(555.8 335.9)"><g class="pin-in" style="--d:0.80s"><circle r="12.5"/><text y="4.3" text-anchor="middle">7</text></g><title>Muthanga, 35 km by road</title></g><g class="pin" data-i="8" transform="translate(364.0 388.1)"><g class="pin-in" style="--d:0.85s"><circle r="12.5"/><text y="4.3" text-anchor="middle">8</text></g><title>Karapuzha Dam, 17 km by road</title></g><g class="pin" data-i="9" transform="translate(401.9 388.6)"><g class="pin-in" style="--d:0.90s"><circle r="12.5"/><text y="4.3" text-anchor="middle">9</text></g><title>Wayanad Heritage Museum, 18 km by road</title></g><g class="pin" data-i="10" transform="translate(425.9 378.7)"><g class="pin-in" style="--d:0.95s"><circle r="12.5"/><text y="4.3" text-anchor="middle">10</text></g><title>Edakkal Caves, 21 km by road</title></g><g class="pin" data-i="11" transform="translate(429.1 477.7)"><g class="pin-in" style="--d:1.00s"><circle r="12.5"/><text y="4.3" text-anchor="middle">11</text></g><title>Meenmutty Falls, 34 km by road</title></g><g class="pin" data-i="12" transform="translate(276.5 394.3)"><g class="pin-in" style="--d:1.05s"><circle r="12.5"/><text y="4.3" text-anchor="middle">12</text></g><title>Kalpetta, 16 km by road</title></g><g class="pin" data-i="13" transform="translate(355.6 493.8)"><g class="pin-in" style="--d:1.10s"><circle r="12.5"/><text y="4.3" text-anchor="middle">13</text></g><title>Soochipara Falls, 39 km by road</title></g><g class="pin" data-i="14" transform="translate(283.1 492.8)"><g class="pin-in" style="--d:1.15s"><circle r="12.5"/><text y="4.3" text-anchor="middle">14</text></g><title>Chembra Peak, 39 km by road</title></g><g class="pin" data-i="15" transform="translate(153.6 333.8)"><g class="pin-in" style="--d:1.20s"><circle r="12.5"/><text y="4.3" text-anchor="middle">15</text></g><title>Banasura Sagar Dam, 25 km by road</title></g><g class="pin" data-i="16" transform="translate(221.1 461.8)"><g class="pin-in" style="--d:1.25s"><circle r="12.5"/><text y="4.3" text-anchor="middle">16</text></g><title>Pookode Lake, 28 km by road</title></g><g class="pin" data-i="17" transform="translate(216.5 487.5)"><g class="pin-in" style="--d:1.30s"><circle r="12.5"/><text y="4.3" text-anchor="middle">17</text></g><title>Lakkidi View Point, 31 km by road</title></g><g class="here" transform="translate(300 300)"><circle r="21"/><path d="M-11 1 L0 -10 L11 1 M-8 -1.5 V10 H8 V-1.5 M5 -5.5 V-10"/></g></svg>
+      <p class="map-cap">Rings are straight-line distance. The list gives distance by road.</p>
+      <a class="link" href="https://www.google.com/maps/search/?api=1&query=Caffeine+Villas%2C+Varadoor%2C+Kaniyambetta%2C+Wayanad" target="_blank" rel="noopener">Open in Google Maps</a>
+    </div>
+    <div class="around-list">
+      <div class="area"><h3 class="reveal"><b>North</b>Towards Mananthavady and the Kabini</h3><ol class="places" start="1"><li class="reveal" data-i="1"><span class="pl-n">1</span><span class="pl-name">Panamaram<small>A small town on the Kabini river.</small></span><span class="pl-d"><b>7 km</b><small>about 15 min</small></span></li><li class="reveal" data-i="2"><span class="pl-n">2</span><span class="pl-name">Mananthavady<small>The northern town of Wayanad.</small></span><span class="pl-d"><b>20 km</b><small>about 30 min</small></span></li><li class="reveal" data-i="3"><span class="pl-n">3</span><span class="pl-name">Kuruvadweep<small>River islands on the Kabini, covered in forest.</small></span><span class="pl-d"><b>21 km</b><small>about 45 min</small></span></li><li class="reveal" data-i="4"><span class="pl-n">4</span><span class="pl-name">Thirunelli Temple<small>An ancient temple in the hills.</small></span><span class="pl-d"><b>37 km</b><small>about 1 hr 10 min</small></span></li><li class="reveal" data-i="5"><span class="pl-n">5</span><span class="pl-name">Tholpetty<small>Wildlife sanctuary with jeep safaris.</small></span><span class="pl-d"><b>39 km</b><small>about 1 hr</small></span></li></ol></div>
+      <div class="area"><h3 class="reveal"><b>East</b>Towards Sulthan Bathery</h3><ol class="places" start="6"><li class="reveal" data-i="6"><span class="pl-n">6</span><span class="pl-name">Sulthan Bathery<small>Market town, with the old Jain temple.</small></span><span class="pl-d"><b>22 km</b><small>about 30 min</small></span></li><li class="reveal" data-i="7"><span class="pl-n">7</span><span class="pl-name">Muthanga<small>Wildlife sanctuary with jeep safaris.</small></span><span class="pl-d"><b>35 km</b><small>about 55 min</small></span></li></ol></div>
+      <div class="area"><h3 class="reveal"><b>South-east</b>Around Ambalavayal</h3><ol class="places" start="8"><li class="reveal" data-i="8"><span class="pl-n">8</span><span class="pl-name">Karapuzha Dam<small>A wide earth dam with gardens and boating.</small></span><span class="pl-d"><b>17 km</b><small>about 30 min</small></span></li><li class="reveal" data-i="9"><span class="pl-n">9</span><span class="pl-name">Wayanad Heritage Museum<small>Tribal artefacts and sculpture, at Ambalavayal.</small></span><span class="pl-d"><b>18 km</b><small>about 25 min</small></span></li><li class="reveal" data-i="10"><span class="pl-n">10</span><span class="pl-name">Edakkal Caves<small>Rock shelters with prehistoric carvings, reached by a climb.</small></span><span class="pl-d"><b>21 km</b><small>about 35 min</small></span></li><li class="reveal" data-i="11"><span class="pl-n">11</span><span class="pl-name">Meenmutty Falls<small>A tall waterfall reached by a forest trek.</small></span><span class="pl-d"><b>34 km</b><small>about 45 min</small></span></li></ol></div>
+      <div class="area"><h3 class="reveal"><b>South</b>Kalpetta and Meppadi</h3><ol class="places" start="12"><li class="reveal" data-i="12"><span class="pl-n">12</span><span class="pl-name">Kalpetta<small>The district headquarters.</small></span><span class="pl-d"><b>16 km</b><small>about 25 min</small></span></li><li class="reveal" data-i="13"><span class="pl-n">13</span><span class="pl-name">Soochipara Falls<small>A three-tiered waterfall reached by a forest walk.</small></span><span class="pl-d"><b>39 km</b><small>about 1 hr 15 min</small></span></li><li class="reveal" data-i="14"><span class="pl-n">14</span><span class="pl-name">Chembra Peak<small>Wayanad's highest peak, a day trek past a heart-shaped lake.</small></span><span class="pl-d"><b>39 km</b><small>about 1 hr 20 min</small></span></li></ol></div>
+      <div class="area"><h3 class="reveal"><b>West and south-west</b>Banasura, Vythiri and the ghat</h3><ol class="places" start="15"><li class="reveal" data-i="15"><span class="pl-n">15</span><span class="pl-name">Banasura Sagar Dam<small>A large earth dam under the Banasura hills, with boating.</small></span><span class="pl-d"><b>25 km</b><small>about 50 min</small></span></li><li class="reveal" data-i="16"><span class="pl-n">16</span><span class="pl-name">Pookode Lake<small>A freshwater lake ringed by forest, with boating.</small></span><span class="pl-d"><b>28 km</b><small>about 45 min</small></span></li><li class="reveal" data-i="17"><span class="pl-n">17</span><span class="pl-name">Lakkidi View Point<small>The view down the ghat road at the edge of Wayanad.</small></span><span class="pl-d"><b>31 km</b><small>about 50 min</small></span></li></ol></div>
+      <div class="arrive">
+        <h3 class="reveal">Getting here</h3>
+        <ul class="places"><li class="reveal"><span class="pl-name">Kannur airport<small>Kannur's international airport.</small></span><span class="pl-d"><b>86 km</b><small>about 2 hr 10 min</small></span></li><li class="reveal"><span class="pl-name">Kozhikode railway station<small>Kozhikode's main railway station.</small></span><span class="pl-d"><b>88 km</b><small>about 2 hr 25 min</small></span></li><li class="reveal"><span class="pl-name">Calicut airport<small>Kozhikode's international airport, at Karipur.</small></span><span class="pl-d"><b>97 km</b><small>about 2 hr 35 min</small></span></li><li class="reveal"><span class="pl-name">Mysuru<small>Via Sulthan Bathery and Gundlupet.</small></span><span class="pl-d"><b>135 km</b><small>about 3 hr</small></span></li><li class="reveal"><span class="pl-name">Bengaluru<small>Via Mysuru.</small></span><span class="pl-d"><b>278 km</b><small>about 6 hr</small></span></li></ul>
+      </div>
+      <p class="note reveal">Distances are by road from the estate. Driving times are for a clear road, so allow a little more.</p>
+    </div>
+  </section>
+
+  <!-- Contact -->
+  <section class="contact" id="contact">
+    <div class="contact-bg" data-parallax-bg=".25"><img src="img/photos/estate-palms-800.webp" srcset="img/photos/estate-palms-800.webp 800w, img/photos/estate-palms-1600.webp 1600w, img/photos/estate-palms-2400.webp 2400w" sizes="60vw" width="2400" height="896" alt="" loading="lazy" decoding="async"></div>
+    <div class="contact-in">
+      <div class="contact-text reveal">
+        <p class="kicker">Stay with us</p>
+        <h2>Where every morning<br>is a fresh brew</h2>
+        <p class="lede">Message us on WhatsApp for dates, or book through any of the listings.</p>
+        <ul class="reach">
+          <li><span>WhatsApp</span><a href="https://api.whatsapp.com/send?phone=919108121723" target="_blank" rel="noopener">+91 91081 21723</a></li>
+          <li><span>Phone</span><a href="tel:+919108121723">+91 91081 21723</a></li>
+          <li><span>Email</span><a href="mailto:caffeinevilla@gmail.com">caffeinevilla@gmail.com</a></li>
+          <li><span>Instagram</span><a href="https://www.instagram.com/caffeine_villa/" target="_blank" rel="noopener">@caffeine_villa</a></li>
+          <li><span>Find us</span><a href="https://www.google.com/maps/search/?api=1&query=Caffeine+Villas%2C+Varadoor%2C+Kaniyambetta%2C+Wayanad" target="_blank" rel="noopener">Caffeine Villa Road, Varadoor, Kaniyambetta, Wayanad, Kerala 673591</a></li>
         </ul>
-        <ul class="navbar-nav ml-auto">
-          <li class="nav-item"> <a class="nav-link" href="#wayanad">wayanad</a> </li>
-          <li class="nav-item"> <a class="nav-link" href="#coffee">coffee</a> </li>
-          <li class="nav-item"> <a class="nav-link" href="#contact">contact</a> </li>
-        </ul>
       </div>
-    </nav>
-    <!-- navbar ends -->
-
-    <!-- wallpaper -->
-    <div id="wallpaper">
-      <img class="logo" src="images/logo.jpg" alt="">
-      <div class="row">
-        <div class="col-md-6 background-half-1">
-          <img class="img-fluid" src="images/wallpaper-courtyard-1-cartoon.jpg" alt="">
-        </div>
-        <div class="col-md-6 background-half-2">
-          <img class="img-fluid" src="images/wallpaper-coffee-cartoon.jpg" alt="">
-        </div>
-      </div>
-      <div class="row">
-        <div class="col-md-6 background-half-3">
-          <img class="img-fluid" src="images/wallpaper-courtyard-2-cartoon.jpg" alt="">
-        </div>
-        <div class="col-md-6 background-half-4">
-          <img class="img-fluid" src="images/wallpaper-tiger-peak-cartoon.jpg" alt="">
-        </div>
+      <div class="book reveal">
+        <p class="kicker">Book online</p>
+        <div class="book-row"><h3>Airbnb</h3><div class="links"><a class="link" href="https://www.airbnb.co.in/rooms/41034434" target="_blank" rel="noopener">Heritage</a><a class="link" href="https://www.airbnb.co.in/rooms/51093384" target="_blank" rel="noopener">Crater</a><a class="link" href="https://www.airbnb.co.in/rooms/51093157" target="_blank" rel="noopener">Heritage + Crater</a><a class="link" href="https://www.airbnb.co.in/rooms/1062834297140533176" target="_blank" rel="noopener">Beans, whole building</a><a class="link" href="https://www.airbnb.co.in/rooms/1062814338989110276" target="_blank" rel="noopener">Beans, upper floor</a><a class="link" href="https://www.airbnb.co.in/rooms/1089128051527233533" target="_blank" rel="noopener">Beans, ground floor</a></div></div><div class="book-row"><h3>Booking.com</h3><div class="links"><a class="link" href="https://www.booking.com/hotel/in/caffeine-villa.html" target="_blank" rel="noopener">Caffeine Villa</a></div></div><div class="book-row"><h3>MakeMyTrip</h3><div class="links"><a class="link" href="https://www.makemytrip.com/hotels/caffeine_heritage_villa_3_bhk-details-wayanad.html" target="_blank" rel="noopener">Heritage</a></div></div>
       </div>
     </div>
-  </div>
-  <!-- wallpaper ends -->
-
-  <!-- intro -->
-  <div class="container-fluid">
-    <div id="introduction">
-      <div class="row">
-        <div class="col-md-12 intro-heading">
-          <h2>homecoming heritage</h2>
-        </div>
-      </div>
-      <div class="row">
-        <div class="col-md-12 intro-body">
-          <h3>Bring back those times you spent at your tharavad ?</h3>
-
-          Here is an excellent choice that would take you back to those grandma tales.
-          Sleep hearing the lullabies by cuckoos and wake up with the smell of fresh coffee.
-          Delve into the 70 year old tradition clubbed with all the modern facilities you deserve.
-          Enveloped by elegant coffee plantation, Caffeine Villa offers you the exact Wayanadan experience.
-          Well maintained with complete care that makes you feel at home and a stay here would be a walk back to our childhood stories.
-        </div>
-      </div>
-    </div>
-  </div>
-  <!-- intro ends -->
-
-  <!-- facilities -->
-  <div class="container-fluid">
-    <div id="facilities">
-      <div class="row">
-        <div class="col-md-12 facilities-subheading">
-          <h3>We have got everything that you need.</h3>
-        </div>
-      </div>
-
-      <!-- carousel -->
-      <div class="row">
-        <div class="col">
-          <div class="container my-4">
-
-            <!--Carousel Wrapper-->
-            <div id="multi-item-example" class="carousel slide carousel-multi-item" data-ride="carousel">
-
-              <!--Controls-->
-              <div class="controls-top">
-                <a class="btn-floating" href="#multi-item-example" data-slide="prev"><i class="fa fa-chevron-circle-left fa-4x carous-icon"></i></a>
-                <a class="btn-floating" href="#multi-item-example" data-slide="next"><i class="fa fa-chevron-circle-right fa-4x carous-icon"></i></a>
-              </div>
-              <!--/.Controls-->
-
-              <!--Slides-->
-              <div class="carousel-inner" role="listbox">
-
-                <!--First slide-->
-                <div class="carousel-item active">
-
-                  <div class="row">
-                   <div class="col-sm d-flex">
-                       <div class="card card-body flex-fill">
-                        <img class="card-img-top" src="images/villa-night.jpg" alt="villa night">
-                        <div class="card-body">
-                          <h4 class="card-title">Perfect for a group</h4>
-                          <p class="card-text">We can accommodate more than 10 people. Check in and the entire place is yours.</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="col-sm d-flex">
-                       <div class="card card-body flex-fill">
-                        <img class="card-img-top" src="images/camp-fire.JPG" alt="Card image cap">
-                        <div class="card-body">
-                          <h4 class="card-title">Camp fire</h4>
-                          <p class="card-text">Make it more amazing placing yourself round the campfire set amidst the natural beauty.</p>
-                        </div>
-                      </div>
-                    </div>
-
-                   <div class="col-sm d-flex">
-                       <div class="card card-body flex-fill">
-                        <img class="card-img-top" src="images/badminton.jpg" alt="Card image cap">
-                        <div class="card-body">
-                          <h4 class="card-title">Activities</h4>
-                          <p class="card-text">Spread over 5 acres, Caffeine Villa provides enough space to engage yourself in any outdoor games.</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <!--/.First slide-->
-
-                <!--Second slide-->
-                <div class="carousel-item">
-
-                  <div class="row">
-                    <div class="col-sm d-flex">
-                       <div class="card card-body flex-fill">
-                        <img class="card-img-top" src="images/television.jpg" alt="Card image cap">
-                        <div class="card-body">
-                          <h4 class="card-title">TV and Wifi</h4>
-                          <p class="card-text">Enjoy your favorite TV show at Caffeine Villa with free wifi and get connected with the world out there.</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="col-sm d-flex">
-                       <div class="card card-body flex-fill">
-                        <img class="card-img-top" src="images/mercedes.jpg" alt="Card image cap">
-                        <div class="card-body">
-                          <h4 class="card-title">Luxury parking</h4>
-                          <p class="card-text">Spacious parking facility for your vehicle and a nice stay for your vehicle operator as well. </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="col-sm d-flex">
-                       <div class="card card-body flex-fill">
-                        <img class="card-img-top" src="images/electricity.jpg" alt="Card image cap">
-                        <div class="card-body">
-                          <h4 class="card-title">24 X 7</h4>
-                          <p class="card-text">Uninterrupted power supply and hot water supply. We won't give you any unexpected trouble.</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <!--/.Second slide-->
-
-                <!--Third slide-->
-                <div class="carousel-item">
-
-                  <div class="row">
-                    <div class="col-sm d-flex">
-                       <div class="card card-body flex-fill">
-                        <img class="card-img-top" src="images/curry.jpg" alt="Card image cap">
-                        <div class="card-body">
-                          <h4 class="card-title">Mom made food</h4>
-                          <p class="card-text">We offer homely food for you to feel like at home. Outdoor kitchen and dining facility available.</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="col-sm d-flex">
-                       <div class="card card-body flex-fill">
-                        <img class="card-img-top" src="images/coffee-estate.jpg" alt="Card image cap">
-                        <div class="card-body">
-                          <h4 class="card-title">Amidst the coffee aroma</h4>
-                          <p class="card-text">Take the steps through the smell and taste of fresh coffee. Save your stamina, 5 acres is not so easy.</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="col-sm d-flex">
-                       <div class="card card-body flex-fill">
-                        <img class="card-img-top" src="images/help.jpg" alt="Card image cap">
-                        <div class="card-body">
-                          <h4 class="card-title">Always at your service</h4>
-                          <p class="card-text">If you need any help or service, our associate will be available all the time. You are our priority.</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <!--/.Third slide-->
-
-              </div>
-              <!--/.Slides-->
-
-            </div>
-            <!--/.Carousel Wrapper-->
-
-          </div>
-        </div>
-      </div>
-      <!-- carousel end -->
-
-    </div>
-
-  </div>
-
-  <!-- facilities end -->
-
-  <!-- gallery -->
-  <div class="container-fluid">
-    <div id="gallery">
-      <div class="row">
-        <div class="col-md-12 gallery-subheading">
-          <h3>Take a look at our photo album.</h3>
-        </div>
-      </div>
-
-      <!-- carousel -->
-      <div class="row">
-        <div class="col">
-
-          <div class="container my-4">
-
-            <!--Carousel Wrapper-->
-            <div id="gallery-item-example" class="carousel slide carousel-multi-item" data-ride="carousel">
-
-              <!--Controls-->
-              <div class="controls-top">
-                <a class="btn-floating" href="#gallery-item-example" data-slide="prev"><i class="fa fa-chevron-circle-left fa-4x carous-icon-gallery"></i></a>
-                <a class="btn-floating" href="#gallery-item-example" data-slide="next"><i class="fa fa-chevron-circle-right fa-4x carous-icon-gallery"></i></a>
-              </div>
-              <!--/.Controls-->
-
-              <!--Slides-->
-              <div class="carousel-inner" role="listbox">
-
-                <!--First slide-->
-                <div class="carousel-item active">
-
-                  <div class="row">
-                    <div class="col-md-4">
-                      <div class="card mb-2">
-                        <img class="card-img-top" src="images/gallery 01.jpg" alt="villa night">
-                      </div>
-                    </div>
-
-                    <div class="col-md-4 clearfix d-none d-md-block">
-                      <div class="card mb-2">
-                        <img class="card-img-top" src="images/gallery 02.jpg" alt="Card image cap">
-                      </div>
-                    </div>
-
-                    <div class="col-md-4 clearfix d-none d-md-block">
-                      <div class="card mb-2">
-                        <img class="card-img-top" src="images/gallery 03.jpg" alt="Card image cap">
-                      </div>
-                    </div>
-                  </div>
-
-                </div>
-                <!--/.First slide-->
-
-                <!--Second slide-->
-                <div class="carousel-item">
-
-                  <div class="row">
-                    <div class="col-md-4">
-                      <div class="card mb-2">
-                        <img class="card-img-top" src="images/gallery 04.jpg" alt="Card image cap">
-                      </div>
-                    </div>
-
-                    <div class="col-md-4 clearfix d-none d-md-block">
-                      <div class="card mb-2">
-                        <img class="card-img-top" src="images/gallery 05.jpg" alt="Card image cap">
-                      </div>
-                    </div>
-
-                    <div class="col-md-4 clearfix d-none d-md-block">
-                      <div class="card mb-2">
-                        <img class="card-img-top" src="images/gallery 06.jpg" alt="Card image cap">
-                      </div>
-                    </div>
-                  </div>
-
-                </div>
-                <!--/.Second slide-->
-
-                <!--Third slide-->
-                <div class="carousel-item">
-
-                  <div class="row">
-                    <div class="col-md-4">
-                      <div class="card mb-2">
-                        <img class="card-img-top" src="images/gallery 07.jpg" alt="Card image cap">
-                      </div>
-                    </div>
-
-                    <div class="col-md-4 clearfix d-none d-md-block">
-                      <div class="card mb-2">
-                        <img class="card-img-top" src="images/gallery 11.jpg" alt="Card image cap">
-                      </div>
-                    </div>
-
-                    <div class="col-md-4 clearfix d-none d-md-block">
-                      <div class="card mb-2">
-                        <img class="card-img-top" src="images/gallery 09.jpg" alt="Card image cap">
-                      </div>
-                    </div>
-                  </div>
-
-                </div>
-                <!--/.Third slide-->
-
-                <!--Fourth slide-->
-                <div class="carousel-item">
-
-                  <div class="row">
-                    <div class="col-md-4">
-                      <div class="card mb-2">
-                        <img class="card-img-top" src="images/gallery 12.jpg" alt="Card image cap">
-                      </div>
-                    </div>
-
-                    <div class="col-md-4 clearfix d-none d-md-block">
-                      <div class="card mb-2">
-                        <img class="card-img-top" src="images/gallery 13.jpg" alt="Card image cap">
-                      </div>
-                    </div>
-
-                    <div class="col-md-4 clearfix d-none d-md-block">
-                      <div class="card mb-2">
-                        <img class="card-img-top" src="images/gallery 14.jpg" alt="Card image cap">
-                      </div>
-                    </div>
-                  </div>
-
-                </div>
-                <!--/.Fourth slide-->
-
-                <!--Fifth slide-->
-                <div class="carousel-item">
-
-                  <div class="row">
-                    <div class="col-md-4">
-                      <div class="card mb-2">
-                        <img class="card-img-top" src="images/gallery 15.jpg" alt="Card image cap">
-                      </div>
-                    </div>
-
-                    <div class="col-md-4 clearfix d-none d-md-block">
-                      <div class="card mb-2">
-                        <img class="card-img-top" src="images/gallery 16.jpg" alt="Card image cap">
-                      </div>
-                    </div>
-
-                    <div class="col-md-4 clearfix d-none d-md-block">
-                      <div class="card mb-2">
-                        <img class="card-img-top" src="images/gallery 17.jpg" alt="Card image cap">
-                      </div>
-                    </div>
-                  </div>
-
-                </div>
-                <!--/.Fifth slide-->
-
-              </div>
-              <!--/.Slides-->
-
-            </div>
-            <!--/.Carousel Wrapper-->
-
-
-          </div>
-
-        </div>
-
-      </div>
-      <!-- carousel end -->
-
-    </div>
-
-  </div>
-
-  <!-- gallery end -->
-
-  <!-- wayanad -->
-  <div class="container-fluid">
-    <div id="wayanad">
-      <div class="row">
-        <div class="col-md-12 wayanad-subheading">
-          <h3 class="wayanad-heading">A lot of beautiful places nearby.</h3>
-          <p>One of the extreme sources of Natural Beauty, a place that offers unlimited fun experience for the people all around the globe,the green carpet that welcomes you with its pleasing climate.
-            We have listed some of the places here, but there are a many more beautiful places in Wayanad.</p>
-        </div>
-      </div>
-
-      <!-- carousel -->
-      <div class="row">
-        <div class="col">
-
-          <div class="container my-4">
-
-            <!--Carousel Wrapper-->
-            <div id="wayanad-item-example" class="carousel slide carousel-multi-item" data-ride="carousel">
-
-              <!--Controls-->
-              <div class="controls-top">
-                <a class="btn-floating" href="#wayanad-item-example" data-slide="prev"><i class="fa fa-chevron-circle-left fa-4x carous-icon"></i></a>
-                <a class="btn-floating" href="#wayanad-item-example" data-slide="next"><i class="fa fa-chevron-circle-right fa-4x carous-icon"></i></a>
-              </div>
-              <!--/.Controls-->
-
-              <!--Slides-->
-              <div class="carousel-inner" role="listbox">
-
-                <!--First slide-->
-                <div class="carousel-item active">
-                  <div class="row">
-                    <div class="col-sm d-flex">
-                      <div class="card card-body flex-fill">
-                        <img class="card-img-top" src="images/karappuzha.jpg" alt="villa night">
-                        <div class="card-body">
-                          <h4 class="card-title">Karappuzha Dam</h4>
-                          <p class="card-text">The exuberant water, drenched hills, spectacular environment, and green islands make it a perfect spot for tourists from all around. Placed on the both sides of Karapuzha River, the dam is one of the
-                            largest earth dams of India. The best part of everything is that Caffeine Villa is just 12 km away from this eternal beauty.</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="col-sm d-flex">
-                      <div class="card card-body flex-fill">
-                        <img class="card-img-top" src="images/kuruva.jpg" alt="Card image cap">
-                        <div class="card-body">
-                          <h4 class="card-title">Kuruva Island</h4>
-                          <p class="card-text"> Spread over 950 acres, the geographical specifications of this island makes this place evergreen with a peacefully ambience. The famous boat rides on bamboo rafts is one of the most exciting things
-                            about Kuruva Island for tourists. 13.3 km away from Caffeine Villa you could dwell deep into this packets of island.</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="col-sm d-flex">
-                      <div class="card card-body flex-fill">
-                        <img class="card-img-top" src="images/bandipur.jpg" alt="Card image cap">
-                        <div class="card-body">
-                          <h4 class="card-title">Bandipur Park</h4>
-                          <p class="card-text">Bandipur National Park is regarded as one of the most beautiful and the better-managed national parks of India. Located amidst the picturesque surroundings of the towering Western Ghat Mountains having
-                            the second most tiger population in India. 30kms from Caffeine Villa, but worth the distance.</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                </div>
-                <!--/.First slide-->
-
-                <!--Second slide-->
-                <div class="carousel-item">
-
-                  <div class="row">
-                   <div class="col-sm d-flex">
-                      <div class="card card-body flex-fill">
-                        <img class="card-img-top" src="images/pookot.jpg" alt="Card image cap">
-                        <div class="card-body">
-                          <h4 class="card-title">Pookot Lake</h4>
-                          <p class="card-text">Do you wish to pedal a boat all around India? Make your wish come true at Pookode Lake just 19.3 km away from Caffeine Villa. The wonderful freshwater lake has the shape of Indian map. Nestled between
-                            evergreen forest and Western Ghats, the lake is spread over 13 acre and is 40 m deep. Boating in this lake is a unique experience.
-
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                   <div class="col-sm d-flex">
-                      <div class="card card-body flex-fill">
-                        <img class="card-img-top" src="images/meenmutty.jpg" alt="Card image cap">
-                        <div class="card-body">
-                          <h4 class="card-title">Meenmutty Falls</h4>
-                          <p class="card-text">At a distance of 18.6 km from Caffeine Villa you would reach the the largest and most spectacular waterfall in Wayanad. Gushing down through various layers, Meenmutty Falls downpour from a height of over
-                            800 feet, it is a spectacular fall situated inside thick forest flowing through rocky platform.</p>
-                        </div>
-                      </div>
-                    </div>
-
-                   <div class="col-sm d-flex">
-                      <div class="card card-body flex-fill">
-                        <img class="card-img-top" src="images/edakkal.jpg" alt="Card image cap">
-                        <div class="card-body">
-                          <h4 class="card-title">Edakkal Caves</h4>
-                          <p class="card-text">Edakkal Caves is just 16.6 km away from Caffeine Villa. It is considered to be one of the earliest centres of human habitation. Witness the extreme beauty of rock carvings within the two natural rock
-                            formations believed to have been formed by a large split in a huge rock. Trek up to the historical cave for an everlasting experience.</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                </div>
-                <!--/.Second slide-->
-
-                <!--Third slide-->
-                <div class="carousel-item">
-
-                  <div class="row">
-                    <div class="col-sm d-flex">
-                      <div class="card card-body flex-fill">
-                        <img class="card-img-top" src="images/jaintemple.jpg" alt="Card image cap">
-                        <div class="card-body">
-                          <h4 class="card-title">Ancient Jain Temple</h4>
-                          <p class="card-text">At a distance of 16.6 km from Caffeine Villa, you reach one of the most important and ancient Jain temples in Kerala. The Ancient Jain Temple at Sulthan Bathery dates back to the 13th century. The temple
-                            is said to have been built in the prevalent architectural style of the then reigning Vijayanagar dynasty.</p>
-                        </div>
-                      </div>
-                    </div>
-
-                  <div class="col-sm d-flex">
-                      <div class="card card-body flex-fill">
-                        <img class="card-img-top" src="images/banasura.jpg" alt="Card image cap">
-                        <div class="card-body">
-                          <h4 class="card-title">Banasura Sagar Dam</h4>
-                          <p class="card-text">Banasura Sagar Dam holds the record of being the largest earth dam in India and the second largest in Asia. The Dam is placed in the foothills of Banasura hills,which is the third largest peak in the
-                            Western Ghats. A boating trip in the lake and the dam is also a unique experience for the travellers. Just 16.4 km away from Caffeine Villa.</p>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="col-sm d-flex">
-                      <div class="card card-body flex-fill">
-                        <img class="card-img-top" src="images/heritage.jpg" alt="Card image cap">
-                        <div class="card-body">
-                          <h4 class="card-title">Heritage Museum</h4>
-                          <p class="card-text">At a distance of 14.8 km from Caffeine Villa, you could explore the rare collection of several ancient instruments and many tribal artifacts of 14th - 16th century sculptures at The Wayanad Heritage
-                            Museum. The museum exhibits fabulous items from tribal communities which dates back to the second century AD. </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                </div>
-                <!--/.Third slide-->
-
-              </div>
-              <!--/.Slides-->
-            
-            </div>
-            <!--/.Carousel Wrapper-->
-
-
-          </div>
-
-        </div>
-
-      </div>
-      <!-- carousel end -->
-
-    </div>
-
-  </div>
-
-  <!-- wayanad end -->
-
-  <!-- coffee -->
-  <div class="container-fluid">
-    <div id="coffee">
-      <div class="col-md-12 coffee-subheading">
-        <h3 class="wayanad-heading">Want some freshly ground coffee powder ? </h3>
-        <img class="coffee-pic" src="images/caffeine-coffee.jpg" alt="coffee beans">
-        <p>Of course ! We have freshly ground coffee powder. After all, Caffeine villa is set in the midst of a coffee estate.
-          Coffee beans will be ground on demand by the guest. Caffeine Villa's Coffee is untouched by chemicals and you can enjoy the benefits of pure Coffee
-          and not the harmful effects of chemicals.
-        </p>
-        <p>Not just coffee, you can get many more natural products at Caffeine Villa.</p>
-      </div>
-    </div>
-  </div>
-
-  </div>
-  <!-- coffee ends -->
-  <!-- contact -->
-  <div class="container-fluid">
-    <div id="contact">
-      <div class="col-md-12 contact-subheading">
-        <h3 class="wayanad-heading">Contact us anytime. </h3>
-      </div>
-      <div class="row">
-        <div class="col md-4 contact-icons">
-          <a href="tel:+91 9108121723"><i class="fas fa-phone-volume fa-4x"></i></a>
-          <p class="contact-body">Call us at +91 9108121723. We are also available on Whatsapp.</p>
-        </div>
-        <div class="col md-4 contact-icons">
-          <a href="mailto:caffeinevilla@gmail.com"><i class="fas fa-envelope fa-4x"></i></a>
-          <p class="contact-body">Mail us at caffeinevilla@gmail.com</p>
-        </div>
-        <div class="col md-4 contact-icons">
-          <a href="https://g.page/caffeine-villa?share" target="_blank"><i class="fas fa-map-signs fa-4x"></i></a>
-          <p class="contact-body">Click on the above sign for the exact location.</p>
-        </div>
-
-      </div>
-    </div>
-
-  </div>
-  <!-- contact ends -->
-  <footer>
-    <p>
-      <a href="https://api.whatsapp.com/send?phone=919108121723" target="_blank"><i class="fab fa-whatsapp footer-icons"></i></a>
-      <a href="https://www.facebook.com/caffeinevilla/" target="_blank"><i class="fab fa-facebook-f footer-icons"></i></a>
-      <a href="https://instagram.com/caffeine_villa?igshid=ze7vu73g3e0" target="_blank"><i class="fab fa-instagram footer-icons"></i></a>
-    </p>
-    <p>© Copyright 2020 CaffeineVilla</p>
-  </footer>
+  </section>
+</main>
+
+<footer class="foot">
+  <img src="assets/logo/logo.svg" alt="" width="64" height="64" loading="lazy">
+  <p class="foot-name">Caffeine Villas</p>
+  <p class="foot-line">Estd. 2019 &#183; Wayanad, Kerala</p>
+</footer>
+
+<script type="module" src="js/main.js"></script>
+<script type="module" src="js/content.js"></script>
+<script type="module" src="js/properties.js"></script>
+<script type="module" src="js/stops.js"></script>
 </body>
-
 </html>
