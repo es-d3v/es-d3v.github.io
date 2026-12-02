@@ -1,27 +1,75 @@
 {
-  "_how_to": "The 'What guests say' section of the main page is filled from this file (js/reviews.js). To show a guest's review, paste its text between the quotes after \"text\" for that guest, exactly as written on Google. A guest with empty text is not shown. Update rating and count from the Google listing now and then.",
+  "_how_to": "The 'What guests say' section of the main page is filled from this file (js/reviews.js). To show a guest's review, paste its text between the quotes after \"text\" for that guest, exactly as written on Google, and set \"stars\" to the rating they gave. A guest with empty text is not shown. Update rating and count from the Google listing now and then.",
   "rating": "4.8",
   "count": 612,
   "asOf": "December 2026",
   "url": "https://www.google.com/maps/place/Caffeine+Villas/@11.7048968,76.1065201,17z/data=!4m9!3m8!1s0x3ba60b4bc3e1e439:0x531ed512bc81fbc6!8m2!3d11.7048968!4d76.1065201!16s%2Fg%2F11fq8z3ndf",
-  "themes": [
-    "Munna, the caretaker, and his help through the stay",
-    "A clean, well-kept pool",
-    "Clean rooms and a well-maintained old house",
-    "The quiet of the plantation",
-    "A good place for groups of friends and families"
-  ],
   "quotes": [
-    {"name": "Sudeep s k", "when": "August 2026", "text": ""},
-    {"name": "Kiran Raj", "when": "April 2026", "text": ""},
-    {"name": "subin s kumar", "when": "September 2026", "text": ""},
-    {"name": "Akash", "when": "May 2026", "text": ""},
-    {"name": "praveen kumar", "when": "September 2026", "text": ""},
-    {"name": "Mittai Sriniketh", "when": "September 2026", "text": ""},
-    {"name": "Dileep B", "when": "November 2026", "text": ""},
-    {"name": "Harsh Kumar", "when": "November 2026", "text": ""},
-    {"name": "Amogh Sirigeri", "when": "January 2026", "text": ""},
-    {"name": "pradu prabha", "when": "September 2026", "text": ""},
-    {"name": "Pavani Sagar", "when": "September 2026", "text": ""}
+    {
+      "name": "Sudeep s k",
+      "when": "August 2026",
+      "stars": 5,
+      "text": "I had a wonderful stay at Caffeine Resort. The resort is very clean and well maintained, creating a comfortable and relaxing atmosphere. The outdoor surroundings are beautiful, with plenty of nature to enjoy. The swimming pool was clean and well kept, making it a great place to relax. A special thanks to Munna for his outstanding service—he was very friendly, attentive, and made our stay even more enjoyable. I highly recommend Caffeine Resort to anyone looking for a peaceful and refreshing getaway."
+    },
+    {
+      "name": "Kiran Raj",
+      "when": "April 2026",
+      "stars": 5,
+      "text": "We had a beautiful stay at caffeine heritage. The house is very well maintained and cleaned. Munna was very helpful during our stay and attended to all our needs. Would definitely recommend staying here with friends or family. The swimming pool is also very well maintained."
+    },
+    {
+      "name": "subin s kumar",
+      "when": "September 2026",
+      "stars": 5,
+      "text": "It's a great place to hangout with your friends and family.Had an amazing staycation at Caffeine Villas with my friends! The old ancestral charm of the property combined with the serene Wayanad surroundings made our trip truly memorable. Great hospitality and fantastic atmosphere for group stays. Would definitely love to visit again! Special mention to the caretaker there Mr. munna..Helped us in executing all the activities and things as we planned."
+    },
+    {
+      "name": "Akash",
+      "when": "May 2026",
+      "stars": 5,
+      "text": "recently stayed at Caffeine Villa, and it was a wonderful experience from start to finish. The cooperation of the staff. They were incredibly helpful, professional, and went above and beyond to cater to our needs. Their warm hospitality and proactive attitude made us feel truly welcome and ensured our short stay was seamless and stress-free.The swimming pool—it is well-maintained, clean, and provided the perfect way to relax and unwind during our stay. The rooms were comfortable and the overall vibe of the property is excellent. Highly recommended for anyone looking for great service and a refreshing getaway!\""
+    },
+    {
+      "name": "praveen kumar",
+      "when": "September 2026",
+      "stars": 5,
+      "text": "Had a wonderful time visiting Caffeine Vilas! The ambiance is super warm and inviting, making it a perfect spot to relax, work, or catch up with friends. What really stood out, though, was the exceptional service—Munna was hands down the best ,He was extremely polite and friendly. The location is also super convenient and easy to find, which is a major plus. Great coffee, lovely vibes, and top-notch service thanks to Munna. Highly recommended!"
+    },
+    {
+      "name": "Mittai Sriniketh",
+      "when": "September 2026",
+      "stars": 5,
+      "text": "Really great experience in Caffeine villas. Property is located in lush green forest and it is a mini adventure to reach the property itself. Amazing service by Munna really appreciate his efforts. He helped us in searching for food and tourist places also. Great experience for friends and family."
+    },
+    {
+      "name": "Dileep B",
+      "when": "November 2026",
+      "stars": 5,
+      "text": "Had a great experience at Caffeine Villas! The caretaker was very warm, humble, and friendly, taking wonderful care of us and making sure we had everything we needed. The rooms are clean and comfortable, and there’s a lovely play area as well as a beautiful garden. The overall service was excellent. Highly recommended if you’re planning a trip to Wayanad!"
+    },
+    {
+      "name": "Harsh Kumar",
+      "when": "November 2026",
+      "stars": 5,
+      "text": "Had a wonderful stay at Caffeine Villa! ❤️ The place was beautiful, peaceful, and incredibly comfortable. Everything was well maintained, and the whole experience felt warm and welcoming. A special mention to Mumna for the amazing hospitality and for making us feel so comfortable throughout our stay. He was kind, helpful, and made the experience even more memorable. Would definitely recommend Caffeine Villa to anyone looking for a relaxing and pleasant stay. Hope to visit again soon! ✨"
+    },
+    {
+      "name": "Amogh Sirigeri",
+      "when": "January 2026",
+      "stars": 5,
+      "text": "We had a wonderful stay in Wayanad! The hotel is surrounded by beautiful greenery and offers a calm, relaxing atmosphere. The rooms were clean, comfortable, and well maintained. The staff was extremely polite and helpful, making us feel truly welcome. Highly recommended for anyone looking to enjoy nature and peace in Wayanad☺️🥳"
+    },
+    {
+      "name": "pradu prabha",
+      "when": "September 2026",
+      "stars": 5,
+      "text": "We had a wonderful stay at Caffine Villa Wayanad! The check-in process was super smooth and set a great tone for the trip. A huge shoutout to the manager, Munna, who went above and beyond for us—he was exceptionally friendly and helped with everything we needed. He arranged delicious lunch and dinner for us and even set up a great BBQ evening. Highly recommended for a relaxed and pleasant stay!\" Huge Shoutout To Manager Munna"
+    },
+    {
+      "name": "Pavani Sagar",
+      "when": "September 2026",
+      "stars": 5,
+      "text": "We stayed at Caffeine Villa for two days during our Wayanad trip, and we had a wonderful experience from start to finish. The service was excellent, and the stay was very comfortable and pleasant. A special thanks to Munna brother he was very helpful and supportive throughout our stay. He guided us to the best places in Wayanad and made our trip even more memorable. Thank you, brother! ❤️"
+    }
   ]
 }
