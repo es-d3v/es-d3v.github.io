@@ -117,6 +117,7 @@
         <p class="kicker">The old tharavad</p>
         <div class="prop-name"><h2>Heritage</h2><a class="prop-go" href="heritage.html">See inside Heritage<span aria-hidden="true">&#8594;</span></a></div>
       </div>
+      <p class="prop-more" aria-hidden="true">More below<svg viewBox="0 0 14 20"><path d="M7 1v17M1.5 12.5 7 18l5.5-5.5"/></svg></p>
     </div>
   </section>
   <section class="prop-body" aria-label="Heritage details">
@@ -147,6 +148,7 @@
         <p class="kicker">The cottage with the sunken hall</p>
         <div class="prop-name"><h2>Crater</h2><a class="prop-go" href="crater.html">See inside Crater<span aria-hidden="true">&#8594;</span></a></div>
       </div>
+      <p class="prop-more" aria-hidden="true">More below<svg viewBox="0 0 14 20"><path d="M7 1v17M1.5 12.5 7 18l5.5-5.5"/></svg></p>
     </div>
   </section>
   <section class="prop-body" aria-label="Crater details">
@@ -176,6 +178,7 @@
         <p class="kicker">The new building</p>
         <div class="prop-name"><h2>Beans</h2><a class="prop-go" href="beans.html">See inside Beans<span aria-hidden="true">&#8594;</span></a></div>
       </div>
+      <p class="prop-more" aria-hidden="true">More below<svg viewBox="0 0 14 20"><path d="M7 1v17M1.5 12.5 7 18l5.5-5.5"/></svg></p>
     </div>
   </section>
   <section class="prop-body" aria-label="Beans details">
@@ -207,20 +210,18 @@
     <figure class="frame amenities-photo reveal" data-parallax-inner=".1"><img class="frame-img" src="img/photos/pool-day-800.webp" srcset="img/photos/pool-day-800.webp 800w, img/photos/pool-day-1600.webp 1600w" sizes="(min-width: 900px) 44vw, 100vw" width="1600" height="1240" alt="The swimming pool with Heritage's tiled roofs and palms behind" loading="lazy" decoding="async"></figure>
   </section>
 
-  <!-- What guests say: the Google rating, what recent reviews mention, and any reviews pasted into data/reviews.json (js/reviews.js fills it) -->
+  <!-- What guests say: the Google rating, then guests' reviews rolling past on a wavy line of coffee beans. All of it comes from
+       data/reviews.json (js/reviews.js fills it); a review shows once its text is in that file -->
   <section class="reviews" id="reviews" aria-label="What guests say" hidden>
-    <div class="reviews-score reveal">
+    <div class="reviews-head reveal">
       <p class="kicker">What guests say</p>
       <p class="reviews-num"><b></b><span aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span></p>
       <p class="reviews-count"></p>
       <a class="link reviews-link" target="_blank" rel="noopener">Read the reviews on Google</a>
     </div>
-    <div class="reviews-themes reveal">
-      <h3>Guests often mention</h3>
-      <ul class="amen"></ul>
-      <p class="note">Our summary of recent reviews on Google.</p>
+    <div class="reviews-band" hidden>
+      <canvas class="reviews-wave" aria-hidden="true"></canvas>
     </div>
-    <div class="reviews-quotes" hidden></div>
   </section>
 
   <!-- Around Wayanad: the compass stays in view while the list scrolls; numbers on it match the list -->
