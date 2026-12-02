@@ -6,6 +6,7 @@
 //   ?rm=1          force the reduced-motion path
 import { LOGO_SVG } from './logo-data.js';
 import { LINEART } from './lineart-data.js';
+import { addLock } from './lock.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -420,13 +421,15 @@ function reveal() {
 // ---------- playing the sequence ----------
 // The sequence is not scrubbed by the scroll. It plays by the clock, in one go, and ends on the finished logo with the
 // name under it (p = LOGO_P). It starts by itself: a short beat on the photo once the page has opened, then it runs.
-// Only the last leg, the logo travelling to the header, follows the scroll. Coming back to the very top after having
-// scrolled away runs it back to the photo and plays it again.
+// Only the last leg, the logo travelling to the header, follows the scroll. The page is held at the top while it plays
+// for the first time (js/lock.js). Coming back to the very top later runs it back to the photo and plays it again if
+// the page is left alone there; that replay does not hold the page, and any scroll finishes it almost at once.
 const LOGO_P = .908;      // progress at which the logo stands finished
 const START_S = 1.0;      // seconds on the photo before the play starts by itself
 const PLAY_S = 7.5;       // seconds for the opening to play, photo to finished logo
 const REWIND_S = 1.2;     // seconds to run back to the photo when the page returns to the very top
 const RUSH_S = 1.1;       // seconds to finish if the page is scrolled on before the play has ended
+const FAST_S = .35;       // seconds to finish a replay as soon as the page is scrolled
 const LOGO_PX = 80;       // how far down the page rests on the finished logo if it is scrolled during the play: under
                           // one notch of a mouse wheel, so the next scroll visibly moves the logo
 let pCur = 0;
@@ -441,10 +444,12 @@ function targetP() {
   return y <= yL ? LOGO_P : LOGO_P + (1 - LOGO_P) * clamp((y - yL) / (span * .97 - yL));
 }
 let pDrawn = -1, lastT = 0, wait = 0, away = false, rewinding = false;
+let first = true;         // the opening has not yet reached the finished logo on this visit
 function loop(now) {
   const t = fixedP ?? targetP();
   const dt = Math.min(.25, (now - lastT) / 1000 || 0); lastT = now;
   const y = window.scrollY - opening.offsetTop, atTop = y <= 2;
+  if (pCur >= LOGO_P - 1e-6) first = false;
   if (pCur >= .999) away = true;                                    // the logo has reached the header: the page has moved on
   if (atTop && away) { away = false; rewinding = true; }            // ...and has come back to the very top: show it again
   if (!atTop) rewinding = false;
@@ -454,7 +459,7 @@ function loop(now) {
     if (pCur <= 0) { rewinding = false; wait = 0; }
   } else if (pCur < LOGO_P - 1e-6) {                                // play: after a beat on the photo, or at once if scrolled
     wait += dt;
-    if (wait >= START_S || !atTop) pCur = Math.min(LOGO_P, pCur + LOGO_P / (t > LOGO_P + .004 ? RUSH_S : PLAY_S) * dt);
+    if (wait >= START_S || !atTop) pCur = Math.min(LOGO_P, pCur + LOGO_P / (!first && !atTop ? FAST_S : t > LOGO_P + .004 ? RUSH_S : PLAY_S) * dt);
   }
   // the logo's trip to the header follows the scroll, with a little inertia (time constant 110 ms)
   else pCur = Math.abs(t - pCur) < .0004 ? t : pCur + (t - pCur) * (1 - Math.exp(-dt / .11));
@@ -465,7 +470,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 // for the scroll stops (js/stops.js) and for checking progress from the console
-window.__cv = { get p() { return pCur; }, get target() { return targetP(); }, get logoY() { return logoY(); }, LOGO_P, PLAY_S };
+window.__cv = { get p() { return pCur; }, get first() { return first; }, get target() { return targetP(); }, get logoY() { return logoY(); }, LOGO_P, PLAY_S };
 
 // ---------- start ----------
 async function start() {
@@ -493,6 +498,8 @@ async function start() {
   if (fixedP != null) body.style.overflow = 'hidden';
   // opened at the very top: start from the photo and play. Opened further down (a reload, a link): already finished.
   pCur = fixedP ?? (window.scrollY - opening.offsetTop <= 2 ? 0 : targetP());
+  // the page stays at the top while the sequence plays for the first time, until the logo stands finished
+  addLock(() => (first && fixedP == null && window.scrollY - opening.offsetTop <= 2 && pCur < LOGO_P - 1e-6 ? opening.offsetTop : null));
   requestAnimationFrame(loop);
 }
 

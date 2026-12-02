@@ -4,6 +4,8 @@
 //   Beans:    two coffee beans -> their outlines become the two blocks, their centre lines the two posts
 // Every line is a list of points; the icon's points travel to where the same feature sits in the photo.
 // Freeze one for checking with ?noloader=1&prop=crater:0.5 (name : progress 0..1).
+import { addLock } from './lock.js';
+
 const params = new URLSearchParams(location.search);
 const reduced = params.has('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -179,7 +181,14 @@ function layout(it) {
     from: it.def.strokes.map(s => s.flame ? place(s.flame.icon, u, u, ix, iy) : s.icon.map(([x, y]) => [ix + x * u, iy + y * u])),
     to: it.def.strokes.map(s => s.flame ? place(s.flame.to, sc, sc, ox, oy) : s.to.map(([x, y]) => [ox + x * sc, oy + y * sc])) };
   it.tw = it.title.offsetWidth; it.th = it.title.offsetHeight;
-  it.gutter = parseFloat(getComputedStyle(it.section.nextElementSibling.querySelector('.prop-text')).paddingLeft) || 24;
+  // where the name comes to rest: clear of the bottom nav, with room for the button that appears beside or under it
+  it.section.classList.add('measure');
+  const full = it.title.offsetHeight;
+  it.section.classList.remove('measure');
+  const dock = parseFloat(getComputedStyle(document.body).getPropertyValue('--dock-h')) || 0;
+  it.restY = vh - full - Math.max(vh * .09, dock + 18);
+  const text = it.section.nextElementSibling && it.section.nextElementSibling.querySelector('.prop-text');   // absent on a home's own page
+  it.gutter = (text && parseFloat(getComputedStyle(text).paddingLeft)) || Math.max(16, Math.min(56, vw * .04));
 }
 
 // The change from icon to photo is not scrubbed by the scroll: it plays by the clock, in one go, once the screen
@@ -191,6 +200,9 @@ const RUSH_S = .7;        // seconds to finish if the page is scrolled on before
 function advance(it, dt) {
   const r = it.section.getBoundingClientRect(), vh = it.geo.vh;
   if (it.fixedQ != null) { it.q = it.fixedQ; return; }
+  if (it.replay && r.top <= 1 && r.top > -vh) {      // sent here from the menu: start again from the icon
+    it.replay = false; it.placed = true; it.armed = true; it.q = 0; it.wait = 0;
+  }
   if (!it.placed) {                                  // first time on screen: take the state from where the page is
     it.placed = true;
     it.armed = r.top <= 1;
@@ -259,16 +271,18 @@ function render(it, time) {
   it.stage.style.setProperty('--veil', smooth(.55, .88, q));
 
   const tt = smooth(.52, .9, q);                    // the name moves from under the icon to the photo's corner
-  const x = lerp(g.vw / 2 - it.tw / 2, it.gutter, tt), y = lerp(g.iconBottom + g.vh * .03, g.vh - it.th - g.vh * .09, tt);
+  const x = lerp(g.vw / 2 - it.tw / 2, it.gutter, tt), y = lerp(g.iconBottom + g.vh * .03, it.restY, tt);
   it.title.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
   it.title.style.opacity = smooth(.3, .85, enter);
+  it.section.classList.toggle('done', q >= 1);       // the change is over: the way in to the home's page appears
 }
 
 function staticPose(it) {                           // reduced motion: the photo with its name, nothing moving
   layout(it);
   it.photo.style.opacity = 1;
   it.stage.style.setProperty('--veil', 1);
-  it.title.style.transform = `translate(${it.gutter}px, ${it.geo.vh - it.th - it.geo.vh * .09}px)`;
+  it.title.style.transform = `translate(${it.gutter}px, ${it.restY}px)`;
+  it.section.classList.add('done');
 }
 
 if (reduced) {
@@ -298,12 +312,24 @@ if (reduced) {
     }
   }
   items.forEach(it => { io.observe(it.section); render(it, 0); });
+  // the page stays on a home's start while its icon is turning into its photo
+  addLock(() => {
+    if (document.body.classList.contains('loading')) return null;
+    for (const it of items) {
+      if (!it.on || it.fixedQ != null || it.q >= 1 || it.section.classList.contains('started')) continue;
+      const r = it.section.getBoundingClientRect(), span = it.section.offsetHeight - it.geo.vh;
+      if ((it.armed || it.replay) && r.top <= 1 && r.top >= -span - 4) return r.top + scrollY;
+    }
+    return null;
+  });
   let last = 0;
   (function tick(now) {
     const dt = Math.min(.25, (now - last) / 1000 || 0); last = now;
-    for (const it of items) if (it.on) { advance(it, dt); render(it, now / 1000); }
+    const waiting = document.body.classList.contains('loading');                 // a home's own page: nothing starts under the loader
+    for (const it of items) if (it.on && !it.section.classList.contains('started')) { if (!waiting) advance(it, dt); render(it, now / 1000); }
     requestAnimationFrame(tick);
   })(0);
-  // for checking from the console
-  window.__props = { get state() { return items.map(it => ({ name: it.section.dataset.prop, q: +it.q.toFixed(3), armed: it.armed, on: it.on })); }, PLAY_S };
+  // for the menu (js/nav.js) and for checking from the console
+  window.__props = { get state() { return items.map(it => ({ name: it.section.dataset.prop, q: +it.q.toFixed(3), armed: it.armed, on: it.on })); }, PLAY_S,
+    replay(name) { const it = items.find(i => i.section.dataset.prop === name); if (it && it.fixedQ == null) it.replay = true; return it ? it.section : null; } };
 }

@@ -5,6 +5,8 @@
 // scroll that starts above a gate is caught at it; the next scroll carries on. Nothing is ever pulled towards a gate,
 // and slow scrolling between gates is untouched. Only downward scrolling is gated. Keyboard, the scrollbar and links
 // are left alone.
+import { isLocked } from './lock.js';
+
 const params = new URLSearchParams(location.search);
 const reduced = params.has('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const off = params.get('stops') === '0' || params.has('p') || params.has('prop') || reduced;
@@ -17,7 +19,7 @@ function gates() {
   // where the opening rests on the finished logo (js/main.js); only while that play has not finished, so that once
   // the logo has been seen the next scroll is never spent on this stop
   const cv = window.__cv;
-  if (cv && cv.p < cv.LOGO_P - .001) out.push({ name: 'logo', y: cv.logoY });
+  if (cv && cv.first && cv.p < cv.LOGO_P - .001) out.push({ name: 'logo', y: cv.logoY });   // never on a replay: a scroll then goes straight on
   for (const s of $$('.prop')) out.push({ name: s.dataset.prop, y: top(s) });   // each home's start, where its icon turns into its photo
   for (const id of ['amenities', 'around', 'contact']) { const el = document.getElementById(id); if (el) out.push({ name: id, y: top(el) }); }
   out.sort((a, b) => a.y - b.y);
@@ -42,6 +44,7 @@ function hold(smooth) {
 // ---------- wheel and trackpad ----------
 function onWheel(e) {
   if (e.ctrlKey || !e.deltaY) return;                                           // pinch-zoom, sideways scroll
+  if (isLocked()) { end(); return; }                                            // an animation is holding the page (js/lock.js)
   const now = performance.now(), dy = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1);
   if (dy < 0) { if (st.source === 'wheel') end(); st.lastWheel = now; st.lastDy = dy; return; }   // scrolling up is never gated
   clearTimeout(st.wheelEnd);                                                    // the gesture is over once the wheel goes quiet
@@ -76,6 +79,7 @@ function stopMomentum() {                       // a flick keeps rolling after t
 
 // ---------- the safety net: whatever the input did, the page does not rest past a held gate ----------
 function onScroll() {
+  if (isLocked()) { end(); return; }
   clearTimeout(st.idle);
   st.idle = setTimeout(() => {                                                  // scrolling has stopped
     if (st.source === 'touch' && !st.touching) end();                           // finger up and the page at rest: the flick is over
