@@ -38,7 +38,7 @@ if (film) {
     playBtn.setAttribute('aria-label', wanted ? 'Pause the film' : 'Play the film');
     if (broken) return;
     if (!started) { video.pause(); return; }
-    if (wanted && visible && !scrubbing && !document.hidden && !ended()) {
+    if (wanted && !document.documentElement.classList.contains('gal-on') && visible && !scrubbing && !document.hidden && !ended()) {
       const p = video.play();
       if (p) p.catch(e => { if (e.name === 'NotAllowedError' && !everPlayed) { wanted = false; film.classList.add('waiting', 'paused'); } });   // the browser will not start it unasked
     } else video.pause();
@@ -116,7 +116,7 @@ if (film) {
     });
   });
   addEventListener('keydown', e => {
-    if (!started || e.key !== ' ' || (e.target instanceof Element && e.target.closest('a, button, input, [tabindex]')) || scrollY > innerHeight * .5) return;
+    if (!started || document.documentElement.classList.contains('gal-on') || e.key !== ' ' || (e.target instanceof Element && e.target.closest('a, button, input, [tabindex]')) || scrollY > innerHeight * .5) return;
     e.preventDefault(); playBtn.click();
   });
 
@@ -208,5 +208,5 @@ if (film) {
   sync();
   requestAnimationFrame(tick);
 
-  window.__film = { get state() { return { t: +video.currentTime.toFixed(2), part: shown, held, started, ready, wanted, paused: video.paused, ended: ended(), broken, ready: video.readyState, seekable: video.seekable.length ? +video.seekable.end(0).toFixed(2) : 0 }; }, parts, hold, release };   // for checking from the console
+  window.__film = { get state() { return { t: +video.currentTime.toFixed(2), part: shown, held, started, ready, wanted, paused: video.paused, ended: ended(), broken, ready: video.readyState, seekable: video.seekable.length ? +video.seekable.end(0).toFixed(2) : 0 }; }, parts, hold, release, sync };   // for checking from the console
 }
