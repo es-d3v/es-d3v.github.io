@@ -32,8 +32,8 @@ main h2 { font-size: clamp(1.9rem, 4.6vw, 3.8rem); line-height: 1.12; letter-spa
 .estate-text .reveal:nth-child(5) { transition-delay: .4s; }
 
 /* ---------- a home: pinned screen where the icon becomes the photo ---------- */
-/* The icon-to-photo change plays by itself (js/properties.js); the screen stays pinned for a short stretch after it. */
-.prop { position: relative; height: 150vh; background: var(--green); }
+/* The icon-to-photo change plays by itself (js/properties.js); the section is as tall as its screen, so the first scroll after it moves on. */
+.prop { position: relative; height: 100vh; height: 100svh; background: var(--green); }
 .prop-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--green); color: var(--gold-light); }
 .prop-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; will-change: opacity, transform; }
 .prop-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: var(--veil, 0);
@@ -55,6 +55,16 @@ main h2 { font-size: clamp(1.9rem, 4.6vw, 3.8rem); line-height: 1.12; letter-spa
 @keyframes go-in { from { opacity: 0; transform: translateX(-12px); } }
 .prop-title .kicker { color: var(--gold); margin-bottom: .5em; }
 .prop-title h2 { font-size: clamp(2.6rem, 8vw, 7rem); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); line-height: 1; }
+/* "more below": shown at the bottom centre once the photo is in, gone at the first scroll (js/properties.js) */
+.prop-more { position: absolute; z-index: 2; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); margin: 0; padding-left: .3em; transform: translateX(-50%);
+  display: grid; justify-items: center; gap: 8px; font-size: .66rem; letter-spacing: .3em; text-transform: uppercase; white-space: nowrap; color: var(--gold-light);
+  opacity: 0; pointer-events: none; transition: opacity .4s var(--ease); }
+.prop-more.on { opacity: 1; transition-duration: .8s; }
+.prop-more svg { width: 14px; height: 20px; fill: none; stroke: var(--gold); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; animation: more-bob 1.8s ease-in-out infinite; }
+.prop-more.still svg { animation: none; }
+@keyframes more-bob { 50% { transform: translateY(5px); } }
+/* the bottom nav slides away while a home's icon turns into its photo and while the cue shows */
+body.dock-away .dock.on { transform: translate(-50%, 150%); pointer-events: none; }
 
 /* ---------- a home: text and the strip of photos ---------- */
 .prop-body { padding: clamp(56px, 8vw, 120px) 0 clamp(70px, 10vw, 150px); }
@@ -181,7 +191,6 @@ ul.places li { grid-template-columns: minmax(0, 1fr) auto; }
   .estate-bg img { object-position: 40% 30%; }
   .estate::after { background: linear-gradient(180deg, var(--green) 0, rgba(3, 34, 10, 0) 9%, rgba(1, 11, 3, 0) 40%, rgba(1, 11, 3, .88) 51%, #010b03 56%, #010b03 90%, var(--green) 100%); }
   .estate-text { max-width: none; padding-bottom: 8vh; }
-  .prop { height: 140vh; }
   .prop-text { grid-template-columns: minmax(0, 1fr); }
   .panel-copy { grid-row: auto; }
   .facts, .links { grid-column: 1; }
@@ -193,7 +202,6 @@ ul.places li { grid-template-columns: minmax(0, 1fr) auto; }
 /* ---------- reduced motion: nothing pinned, everything in place ---------- */
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; transition: none; }
-  .prop { height: 100vh; }
   .prop-photo { opacity: 1 !important; }
   .prop-lines { display: none; }
   .compass .ring { opacity: .8; transform: none; transition: none; }
@@ -243,21 +251,69 @@ ul.places li { grid-template-columns: minmax(0, 1fr) auto; }
 button.dock-i { font: inherit; font-size: .62rem; letter-spacing: .06em; background: none; border: 0; cursor: pointer; }
 .pick.here svg { background: var(--green-3); }
 
-/* ---------- what guests say (js/reviews.js) ---------- */
-.reviews { background: var(--green-2); color: var(--gold-light); padding: clamp(70px, 9vw, 140px) var(--gutter); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: clamp(32px, 6vw, 100px); align-items: center; }
-.reviews[hidden], .reviews-quotes[hidden] { display: none; }
-.reviews-num { margin: 0; display: flex; align-items: baseline; gap: .35em; line-height: 1; }
-.reviews-num b { font-family: var(--font-display); font-weight: 400; font-size: clamp(4.4rem, 11vw, 9rem); color: var(--gold); }
-.reviews-num span { font-size: clamp(1.1rem, 2vw, 1.6rem); letter-spacing: .12em; color: var(--gold); }
-.reviews-count { margin: .6em 0 1.6em; font-size: .78rem; letter-spacing: .18em; text-transform: uppercase; }
-.reviews .link { color: var(--gold-light); border-color: var(--gold); }
+/* ---------- what guests say (js/reviews.js): the rating, then review cards rolling past on a wavy line of coffee beans ---------- */
+.reviews { background: var(--green-2); color: var(--gold-light); padding: clamp(64px, 8vw, 120px) 0 clamp(56px, 7vw, 110px); overflow: hidden; }
+.reviews[hidden], .reviews-band[hidden] { display: none; }
+.reviews-head { padding: 0 var(--gutter); display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px clamp(20px, 4vw, 56px); }
+.reviews-head .kicker { flex-basis: 100%; }
+.reviews-num { margin: 0; display: flex; align-items: baseline; gap: .3em; line-height: 1; }
+.reviews-num b { font-family: var(--font-display); font-weight: 400; font-size: clamp(3.8rem, 9vw, 7rem); color: var(--gold); }
+.reviews-num span { font-size: clamp(1rem, 1.8vw, 1.4rem); letter-spacing: .12em; color: var(--gold); }
+.reviews-count { margin: 0 auto .9em 0; font-size: .76rem; letter-spacing: .18em; text-transform: uppercase; }
+.reviews .link { color: var(--gold-light); border-color: var(--gold); margin-bottom: .5em; }
 .reviews .link:hover, .reviews .link:focus-visible { background: var(--gold); color: var(--green); border-color: var(--gold); }
-.reviews-themes h3 { font-size: 1.05rem; letter-spacing: .2em; color: var(--gold); }
-.reviews-themes .amen { columns: 1; margin-top: 1.1em; }
-.reviews-themes .note { font-size: .78rem; opacity: .7; margin: 1.4em 0 0; }
-.reviews-quotes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: clamp(14px, 2vw, 26px); }
-.quote { margin: 0; padding: 26px 26px 22px; border: 1px solid var(--green-3); border-radius: 8px; background: rgba(3, 34, 10, .5); }
-.quote blockquote { margin: 0; font-size: .98rem; line-height: 1.6; color: #fff; }
-.quote blockquote::before { content: "\201C"; display: block; font-family: var(--font-display); font-size: 2.6rem; line-height: .6; color: var(--gold); margin-bottom: .2em; }
-.quote figcaption { margin-top: 1.2em; font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
-@media (max-width: 900px) { .reviews { grid-template-columns: minmax(0, 1fr); } }
+/* the cards: high and low by turns; the line (drawn on the canvas behind them) goes over the high ones and under the low ones.
+   The band's height and --bead are set by the script from the line's shape. */
+.reviews-band { --card-w: 384px; --card-h: 408px; --gap: 64px; --amp: 24px; --bead: -29px; position: relative; margin-top: clamp(26px, 4vw, 54px);
+  height: calc(var(--card-h) + 2 * var(--amp) + 100px); overflow: hidden; }
+.reviews-wave { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.reviews-track { position: absolute; left: 0; top: 50%; margin-top: calc(var(--card-h) / -2); display: flex; gap: var(--gap); will-change: transform; }
+.quote { position: relative; flex: none; width: var(--card-w); height: var(--card-h); margin: 0; padding: 24px 26px 22px; display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 16px; background: var(--cream); color: var(--ink); box-shadow: 0 18px 44px rgba(0, 0, 0, .38); }
+.reviews-band:not(.two) .quote:nth-child(odd) { transform: translateY(calc(-1 * var(--amp))); }
+.reviews-band:not(.two) .quote:nth-child(even) { transform: translateY(var(--amp)); }
+/* where the line goes in and out of a card: a gold half-bead on each edge */
+.quote::before { content: ""; position: absolute; left: -6px; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: var(--gold); box-shadow: var(--card-w) 0 0 var(--gold); }
+.quote:nth-child(odd)::before { top: calc(50% + var(--bead)); }
+.quote:nth-child(even)::before { top: calc(50% - var(--bead)); }
+.quote::after { content: "\201D"; position: absolute; right: 16px; top: -6px; font-family: var(--font-display); font-size: 7.5rem; line-height: 1; color: var(--gold); opacity: .2; pointer-events: none; }
+.quote-top { display: flex; align-items: center; gap: 12px; }
+.quote-av { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--green); color: var(--gold-light); font-family: var(--font-display); font-size: 1.2rem; }
+.quote-name { margin: 0; font-family: var(--font-display); font-size: 1.08rem; letter-spacing: .03em; line-height: 1.2; max-width: 11.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quote-when { margin: .25em 0 0; font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-dim); }
+.quote-stars { margin: 14px 0 10px; font-size: 1rem; letter-spacing: .2em; color: rgba(20, 32, 26, .18); }
+.quote-stars .on { color: var(--gold-mark); }
+/* the review takes the room the card has left; the script sets how many lines fit, and a longer one ends in an ellipsis */
+.quote blockquote { flex: 1 1 auto; min-height: 0; margin: 0; font-size: .93rem; line-height: 1.56; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; }
+.quote.cut { cursor: pointer; }
+.quote-more { position: absolute; right: 0; bottom: 0; padding: 26px 24px 16px 60px; font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; color: var(--gold-dim);
+  background: linear-gradient(90deg, rgba(244, 239, 226, 0), var(--cream) 34%); }
+.quote.cut:hover .quote-more { color: var(--green); }
+/* the whole of a long review, opened over the page */
+.quote-full { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 20px; background: rgba(1, 9, 3, .82); }
+.quote-full[hidden] { display: none; }
+.quote.whole { width: min(540px, 100%); height: auto; max-height: 86vh; overflow-y: auto; transform: none; cursor: auto; }
+.quote.whole::before { display: none; }
+.quote.whole blockquote { display: block; overflow: visible; font-size: 1rem; }
+.quote-x { position: absolute; right: 14px; top: 14px; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--gold-dim); background: var(--cream); color: var(--ink); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.quote-x:hover, .quote-x:focus-visible { background: var(--green); color: var(--gold-light); }
+/* reduced motion: nothing rolls; the row is scrolled sideways by hand */
+.reviews-band.still { overflow-x: auto; scrollbar-width: none; }
+.reviews-band.still .reviews-track { padding: 0 var(--gutter); }
+/* phones: two rows of smaller cards moving in opposite directions, with the line and its beans in the space between them */
+@media (max-width: 600px) {
+  .reviews-band { --card-w: 236px; --card-h: 228px; --gap: 16px; --amp: 0px; --row-gap: 62px; }
+  .quote { padding: 16px 18px 14px; border-radius: 14px; box-shadow: 0 12px 30px rgba(0, 0, 0, .34); }
+  .quote::after { font-size: 5rem; right: 12px; top: -4px; }
+  .quote-top { gap: 10px; }
+  .quote-av { width: 34px; height: 34px; font-size: 1rem; }
+  .quote-name { font-size: .95rem; }
+  .quote-when { font-size: .58rem; }
+  .quote-stars { margin: 9px 0 6px; font-size: .82rem; }
+  .quote blockquote { font-size: .84rem; line-height: 1.5; }
+  .quote-more { padding: 18px 16px 10px 44px; font-size: .6rem; }
+}
+.reviews-band.two { height: calc(2 * var(--card-h) + var(--row-gap) + 40px); }
+.reviews-band.two .reviews-track { top: 20px; margin-top: 0; }
+.reviews-band.two .reviews-track + .reviews-track { top: auto; bottom: 20px; }
+.reviews-band.two .quote::before, .reviews-band.two .quote-src { display: none; }

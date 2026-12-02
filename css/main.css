@@ -1,5 +1,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
+/* Room for the scrollbar is kept even while the loader hides it, so the page is the same width before and after
+   (otherwise the photo coming out of the house shifts sideways when the scrollbar appears). */
+html { scrollbar-gutter: stable; }
 body { margin: 0; background: var(--green); color: var(--gold-light); font: 16px/1.6 var(--font-body); overflow-x: hidden; }
 body.loading { overflow: hidden; height: 100vh; }
 /* the page is held still while an animation plays (js/lock.js) */
