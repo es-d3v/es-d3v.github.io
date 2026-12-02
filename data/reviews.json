@@ -1,0 +1,27 @@
+{
+  "_how_to": "The 'What guests say' section of the main page is filled from this file (js/reviews.js). To show a guest's review, paste its text between the quotes after \"text\" for that guest, exactly as written on Google. A guest with empty text is not shown. Update rating and count from the Google listing now and then.",
+  "rating": "4.8",
+  "count": 612,
+  "asOf": "December 2026",
+  "url": "https://www.google.com/maps/place/Caffeine+Villas/@11.7048968,76.1065201,17z/data=!4m9!3m8!1s0x3ba60b4bc3e1e439:0x531ed512bc81fbc6!8m2!3d11.7048968!4d76.1065201!16s%2Fg%2F11fq8z3ndf",
+  "themes": [
+    "Munna, the caretaker, and his help through the stay",
+    "A clean, well-kept pool",
+    "Clean rooms and a well-maintained old house",
+    "The quiet of the plantation",
+    "A good place for groups of friends and families"
+  ],
+  "quotes": [
+    {"name": "Sudeep s k", "when": "August 2026", "text": ""},
+    {"name": "Kiran Raj", "when": "April 2026", "text": ""},
+    {"name": "subin s kumar", "when": "September 2026", "text": ""},
+    {"name": "Akash", "when": "May 2026", "text": ""},
+    {"name": "praveen kumar", "when": "September 2026", "text": ""},
+    {"name": "Mittai Sriniketh", "when": "September 2026", "text": ""},
+    {"name": "Dileep B", "when": "November 2026", "text": ""},
+    {"name": "Harsh Kumar", "when": "November 2026", "text": ""},
+    {"name": "Amogh Sirigeri", "when": "January 2026", "text": ""},
+    {"name": "pradu prabha", "when": "September 2026", "text": ""},
+    {"name": "Pavani Sagar", "when": "September 2026", "text": ""}
+  ]
+}
