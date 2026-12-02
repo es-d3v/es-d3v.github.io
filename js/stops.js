@@ -1,7 +1,7 @@
 // Caffeine Villas — scroll stops. Turn off with ?stops=0 (for comparing).
 //
-// A "gate" sits at each place the page is meant to pause: the finished logo with its name, each home's title, each
-// home's photo once the icon has become it, then amenities, around Wayanad and contact. A wheel, trackpad or touch
+// A "gate" sits at each place the page is meant to pause: the finished logo with its name, each home's start (where
+// its icon turns into its photo), then amenities, around Wayanad and contact. A wheel, trackpad or touch
 // scroll that starts above a gate is caught at it; the next scroll carries on. Nothing is ever pulled towards a gate,
 // and slow scrolling between gates is untouched. Only downward scrolling is gated. Keyboard, the scrollbar and links
 // are left alone.
@@ -10,18 +10,15 @@ const reduced = params.has('rm') || matchMedia('(prefers-reduced-motion: reduce)
 const off = params.get('stops') === '0' || params.has('p') || params.has('prop') || reduced;
 
 const $$ = s => [...document.querySelectorAll(s)];
-const LOGO_P = .908;                 // opening progress where the logo stands finished with the name under it
-const PHOTO_Q = .92;                 // progress through a home's pinned screen where its photo has fully taken over
 const QUIET = 180;                   // ms without wheel or scroll events before a gesture counts as over
 
 function gates() {
-  const vh = innerHeight, y0 = scrollY, top = el => el.getBoundingClientRect().top + y0, out = [];
-  const opening = document.querySelector('#opening');
-  if (opening) out.push({ name: 'logo', y: top(opening) + LOGO_P * (opening.offsetHeight - vh) * .97 });   // .97: same factor as main.js targetP()
-  for (const s of $$('.prop')) {
-    out.push({ name: s.dataset.prop + ' title', y: top(s) });
-    out.push({ name: s.dataset.prop + ' photo', y: top(s) + (s.offsetHeight - vh) * PHOTO_Q });
-  }
+  const y0 = scrollY, top = el => el.getBoundingClientRect().top + y0, out = [];
+  // where the opening rests on the finished logo (js/main.js); only while that play has not finished, so that once
+  // the logo has been seen the next scroll is never spent on this stop
+  const cv = window.__cv;
+  if (cv && cv.p < cv.LOGO_P - .001) out.push({ name: 'logo', y: cv.logoY });
+  for (const s of $$('.prop')) out.push({ name: s.dataset.prop, y: top(s) });   // each home's start, where its icon turns into its photo
   for (const id of ['amenities', 'around', 'contact']) { const el = document.getElementById(id); if (el) out.push({ name: id, y: top(el) }); }
   out.sort((a, b) => a.y - b.y);
   return out.filter((g, i) => i === 0 || g.y - out[i - 1].y > 40).map(g => ({ name: g.name, y: Math.round(g.y) }));

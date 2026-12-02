@@ -1,5 +1,5 @@
 // Caffeine Villas — each home opens with a drawn icon that turns into its photo.
-//   Heritage: a house with two lanterns  -> the lantern-lit pavilion
+//   Heritage: a house with two hanging lanterns, flames lit -> the lantern-lit pavilion
 //   Crater:   a fire in a ring, the flame breaking the ring's top -> the ring lies flat and becomes the campfire
 //   Beans:    two coffee beans -> their outlines become the two blocks, their centre lines the two posts
 // Every line is a list of points; the icon's points travel to where the same feature sits in the photo.
@@ -51,6 +51,24 @@ function crease(cx, cy, half, amp, rot = 0) {
   });
 }
 
+// A hanging lantern: chain, cap, glass, base and drop, with a flame inside and a soft halo round it.
+// x: where it hangs in the icon. px, pyTop, py: the same lamp in the photo (its x, where its chain starts, its top).
+function lantern(x, px, pyTop, py) {
+  const X = d => x + d, P = d => px + d;
+  return [
+    { icon: oval(x, 59.6, 8.5, 10), to: oval(px, py + 27, 36, 46), closed: true, fill: .13, bare: true },            // halo
+    { icon: line([x, 46], [x, 51]), to: line([px, pyTop], [px, py - 8]), w: .75 },                                  // chain
+    { icon: loop([X(-2.6), 53.6], [X(-1.5), 51], [X(1.5), 51], [X(2.6), 53.6]),
+      to: loop([P(-10), py], [P(-6), py - 8], [P(6), py - 8], [P(10), py]), closed: true, fill: .9, steady: true, w: .75 },   // cap
+    { icon: loop([X(-2.6), 53.6], [X(2.6), 53.6], [X(4.4), 57.2], [X(2.5), 65], [X(-2.5), 65], [X(-4.4), 57.2]),
+      to: loop([P(-13), py], [P(13), py], [P(17), py + 12], [P(10), py + 54], [P(-10), py + 54], [P(-17), py + 12]), closed: true, w: .75 },   // glass
+    { icon: line([X(-3.5), 65], [X(3.5), 65]), to: line([P(-12), py + 54], [P(12), py + 54]), w: .75 },             // base
+    { icon: line([x, 65], [x, 67.8]), to: line([px, py + 54], [px, py + 62]), w: .75 },                             // drop
+    { flame: { icon: { cx: x, base: 63.7, tip: 56.4, w: 1.4, lean: 0 }, to: { cx: px, base: py + 47, tip: py + 10, w: 6, lean: 0 },
+               speed: 1.3, phase: x, sway: .4 }, fill: .85, bare: true },                                           // the flame
+  ];
+}
+
 // ---------- the three homes ----------
 // icon: in a 100 x 100 box. to: where that feature is in the photo (1600 x 1067).
 // focus: the part of the photo that must stay in view on any screen. closed / fill: how the line is drawn.
@@ -69,10 +87,8 @@ const PROPS = {
       { icon: line([22, 84], [78, 84]), to: line([461, 783], [1150, 783]) },                                       // seats
       { icon: line([40, 90], [60, 90]), to: line([650, 945], [958, 945]) },                                        // steps
       { icon: rect(44, 60, 56, 84), to: rect(762, 558, 846, 696), closed: true },                                  // door
-      { icon: line([19, 46], [19, 55]), to: line([404, 400], [404, 458]) },                                        // left lantern
-      { icon: oval(19, 61, 4, 6), to: oval(404, 485, 15, 27), closed: true, fill: true },
-      { icon: line([81, 46], [81, 55]), to: line([1204, 400], [1204, 462]) },                                      // right lantern
-      { icon: oval(81, 61, 4, 6), to: oval(1204, 489, 15, 27), closed: true, fill: true },
+      ...lantern(19, 404, 400, 458),                                                                               // left lantern
+      ...lantern(81, 1204, 400, 462),                                                                              // right lantern
     ],
   },
   crater: {
@@ -166,15 +182,44 @@ function layout(it) {
   it.gutter = parseFloat(getComputedStyle(it.section.nextElementSibling.querySelector('.prop-text')).paddingLeft) || 24;
 }
 
-// enter: how far the screen has risen into view (0..1). q: progress through the pinned stretch (0..1).
+// The change from icon to photo is not scrubbed by the scroll: it plays by the clock, in one go, once the screen
+// has reached the top of the window, then waits. It resets when the page is scrolled back up past the home's start.
+const PLAY_S = 3.2;       // seconds for the icon to become the photo
+const HOLD_S = .35;       // a beat on the finished icon before it starts
+const RESET_S = .5;       // seconds to run back to the icon
+const RUSH_S = .7;        // seconds to finish if the page is scrolled on before the play has ended
+function advance(it, dt) {
+  const r = it.section.getBoundingClientRect(), vh = it.geo.vh;
+  if (it.fixedQ != null) { it.q = it.fixedQ; return; }
+  if (!it.placed) {                                  // first time on screen: take the state from where the page is
+    it.placed = true;
+    it.armed = r.top <= 1;
+    if (r.top < -vh * .25) { it.q = 1; it.wait = HOLD_S; }      // arrived from below, by a link or a reload: already the photo
+    else if (r.top > 24) { it.q = 0; it.wait = 0; }             // coming up from above: the icon, whatever it showed last time
+  }
+  // two thresholds, so resting exactly on the home's start cannot flicker between playing and resetting
+  if (!it.armed && r.top <= 1) it.armed = true;
+  else if (it.armed && r.top > 24) it.armed = false;
+  if (it.armed) {
+    it.wait += dt;
+    const leaving = r.top < -(it.section.offsetHeight - vh) - 4;              // unpinned and moving off: finish quickly
+    if (it.wait >= HOLD_S || leaving) it.q = Math.min(1, it.q + dt / (leaving ? RUSH_S : PLAY_S));
+  } else {
+    it.wait = 0;
+    it.q = Math.max(0, it.q - dt / RESET_S);
+  }
+}
+
+// enter: how far the screen has risen into view (0..1). q: progress of the icon-to-photo change (0..1), see advance().
 function render(it, time) {
   const g = it.geo, r = it.section.getBoundingClientRect(), span = it.section.offsetHeight - g.vh;
-  const enter = clamp(1 - r.top / g.vh), q = span > 0 ? clamp(-r.top / span) : 0;
-  const draw = q > 0 ? 1 : smooth(.2, .95, enter), fade = 1 - smooth(.6, .86, q);
+  const enter = clamp(1 - r.top / g.vh), q = it.q, pinned = span > 0 ? clamp(-r.top / span) : 0;
+  const draw = q > 0 ? 1 : smooth(.2, .95, enter), fade = 1 - smooth(.62, .88, q);
+  const m = easeInOut(clamp((q - .06) / .42));       // one clock for every line: they all leave and all land together
   let fire = null;                                   // the tallest tongue, for the embers to rise from
 
   it.def.strokes.forEach((s, i) => {
-    const m = easeInOut(clamp((q - .08 - i * .01) / .44)), a = g.from[i], b = g.to[i];
+    const a = g.from[i], b = g.to[i];
     let pts;
     if (s.flame) {
       const f = mixFlame(a, b, m);
@@ -185,13 +230,14 @@ function render(it, time) {
     for (let k = 0; k < pts.length; k++) d += (k ? 'L' : 'M') + pts[k][0].toFixed(1) + ' ' + pts[k][1].toFixed(1);
     const p = it.paths[i];
     p.setAttribute('d', d + (s.closed || s.flame ? 'Z' : ''));
-    p.style.strokeWidth = lerp(g.vw < 700 ? 2 : 2.6, 1.5, m) + 'px';
+    p.style.strokeWidth = lerp(g.vw < 700 ? 2 : 2.6, 1.5, m) * (s.w || 1) + 'px';
     p.style.strokeLinejoin = s.flame ? 'miter' : 'round';                       // a flame keeps its point
     p.style.strokeDasharray = draw < 1 ? '1' : 'none';
-    p.style.strokeDashoffset = 1 - smooth(i * .03, .6 + i * .03, draw);
+    p.style.strokeDashoffset = 1 - smooth(0, .85, draw);                        // and they are all drawn together
     if (s.fill) {
-      const glow = s.flame ? s.fill * (1 + .25 * Math.sin(time * 6.3 * s.flame.speed + s.flame.phase)) : .55 + .25 * Math.sin(time * 2.6 + i);
-      p.style.fillOpacity = draw < 1 ? 0 : glow * lerp(1, .6, m);
+      const base = s.fill === true ? .55 : s.fill;
+      const glow = s.steady ? base : s.flame ? base * (1 + .25 * Math.sin(time * 6.3 * s.flame.speed + s.flame.phase)) : base * (1 + .3 * Math.sin(time * 2.6 + i));
+      p.style.fillOpacity = draw < 1 ? 0 : Math.min(1, glow) * lerp(1, .6, m);
     }
   });
 
@@ -206,12 +252,13 @@ function render(it, time) {
   }
   it.svg.style.opacity = fade;
 
-  const show = smooth(.4, .78, q);
+  const show = smooth(.48, .82, q);                 // the photo comes up only once the lines have landed
   it.photo.style.opacity = show;
-  it.photo.style.transform = `scale(${lerp(1.07, 1, smooth(.4, 1, q))})`;
-  it.stage.style.setProperty('--veil', smooth(.5, .86, q));
+  // it settles as it appears, then eases in a little while the pinned stretch is scrolled, so the scroll is felt
+  it.photo.style.transform = `scale(${lerp(1.07, 1, smooth(.48, 1, q)) + .045 * pinned})`;
+  it.stage.style.setProperty('--veil', smooth(.55, .88, q));
 
-  const tt = smooth(.5, .9, q);                     // the name moves from under the icon to the photo's corner
+  const tt = smooth(.52, .9, q);                    // the name moves from under the icon to the photo's corner
   const x = lerp(g.vw / 2 - it.tw / 2, it.gutter, tt), y = lerp(g.iconBottom + g.vh * .03, g.vh - it.th - g.vh * .09, tt);
   it.title.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
   it.title.style.opacity = smooth(.3, .85, enter);
@@ -232,16 +279,31 @@ if (reduced) {
   addEventListener('resize', () => items.forEach(layout));
   document.fonts && document.fonts.ready.then(() => items.forEach(layout));
   // only animate the homes that are on screen
-  const io = new IntersectionObserver(es => es.forEach(e => { items.find(it => it.section === e.target).on = e.isIntersecting; }), { rootMargin: '20% 0px' });
-  items.forEach(it => { io.observe(it.section); render(it, 0); });
-  (function tick(now) {
-    for (const it of items) if (it.on) render(it, now / 1000);
-    requestAnimationFrame(tick);
-  })(0);
-  // ?prop=name:progress jumps straight to that moment
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    const it = items.find(i => i.section === e.target);
+    it.on = e.isIntersecting;
+    if (!it.on) {                                    // gone from the screen: settle, and judge afresh next time it shows
+      const below = it.section.getBoundingClientRect().top > 0;                 // the home is further down the page
+      it.q = below ? 0 : 1; it.wait = below ? 0 : HOLD_S; it.armed = !below; it.placed = false;
+    }
+  }), { rootMargin: '20% 0px' });
+  // ?prop=name:progress freezes that home's change at that moment and jumps to it
   const want = params.get('prop');
+  items.forEach(it => { Object.assign(it, { q: 0, wait: 0, armed: false, placed: false, fixedQ: null }); });
   if (want) {
     const [name, at] = want.split(':'), it = items.find(i => i.section.dataset.prop === name);
-    if (it) addEventListener('load', () => scrollTo(0, it.section.getBoundingClientRect().top + scrollY + (it.section.offsetHeight - innerHeight) * clamp(parseFloat(at) || 0)));
+    if (it) {
+      it.fixedQ = it.q = clamp(parseFloat(at) || 0);
+      addEventListener('load', () => scrollTo(0, it.section.getBoundingClientRect().top + scrollY));
+    }
   }
+  items.forEach(it => { io.observe(it.section); render(it, 0); });
+  let last = 0;
+  (function tick(now) {
+    const dt = Math.min(.25, (now - last) / 1000 || 0); last = now;
+    for (const it of items) if (it.on) { advance(it, dt); render(it, now / 1000); }
+    requestAnimationFrame(tick);
+  })(0);
+  // for checking from the console
+  window.__props = { get state() { return items.map(it => ({ name: it.section.dataset.prop, q: +it.q.toFixed(3), armed: it.armed, on: it.on })); }, PLAY_S };
 }
