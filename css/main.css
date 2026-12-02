@@ -2,6 +2,8 @@
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--green); color: var(--gold-light); font: 16px/1.6 var(--font-body); overflow-x: hidden; }
 body.loading { overflow: hidden; height: 100vh; }
+/* the page is held still while an animation plays (js/lock.js) */
+html.locked { overflow: hidden; }
 /* The loader always plays on plain green, even when the page opens part-way down (a reload, or a link to #contact). */
 body.loading::before { content: ""; position: fixed; inset: 0; z-index: 34; background: var(--green); }
 img { display: block; max-width: 100%; height: auto; }
@@ -17,12 +19,9 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; margin-right: auto; }
 .logo-slot { width: 44px; height: 42px; flex: none; }
 .wordmark { font-family: var(--font-display); letter-spacing: .2em; text-transform: uppercase; color: var(--gold); font-size: 1rem; white-space: nowrap; opacity: 0; }
-.nav { display: flex; gap: 28px; }
-.nav a { text-decoration: none; font-size: .82rem; letter-spacing: .16em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
-.nav a:hover, .nav a:focus-visible { color: var(--gold-light); }
 .wa { text-decoration: none; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--green); background: var(--gold); padding: 10px 18px; border-radius: 999px; }
 .wa:hover, .wa:focus-visible { background: var(--gold-light); }
-@media (max-width: 760px) { .nav { display: none; } .wordmark { font-size: .85rem; letter-spacing: .14em; } }
+@media (max-width: 760px) { .wordmark { font-size: .85rem; letter-spacing: .14em; } }
 
 /* ---------- opening sequence ---------- */
 /* The sequence plays by itself (js/main.js), so the pinned stretch is short: a little travel to the finished logo,

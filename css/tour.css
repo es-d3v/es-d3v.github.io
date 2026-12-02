@@ -1,0 +1,190 @@
+/* A home's own page: the film of the home with a button for each part, the details of the part over the picture,
+   and a summary below. The player is js/tour.js. */
+.tour-page { background: var(--green); color: #fff; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tour-top { position: absolute; z-index: 30; left: 0; right: 0; top: 0; height: var(--header-h); display: flex; align-items: center; justify-content: space-between;
+  padding: 0 var(--gutter); background: linear-gradient(180deg, rgba(3, 34, 10, .8), rgba(3, 34, 10, 0)); }
+.tour-back { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--gold); font-family: var(--font-display); letter-spacing: .16em; text-transform: uppercase; font-size: .95rem; }
+.tour-back img { width: 34px; height: auto; }
+
+/* ---------- the film ---------- */
+.film { --bar-h: 80px; --peek: 52px; position: relative; height: calc(100vh - var(--peek)); height: calc(100svh - var(--peek)); min-height: 480px; overflow: hidden; background: var(--green);
+  user-select: none; -webkit-user-select: none; }
+.film-glow { display: none; }
+.film-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--green); cursor: pointer; }
+/* two shades over the picture so the words read: a light one always, a heavier one while the details are open */
+.film::before, .film::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.film::after { background: linear-gradient(180deg, rgba(3, 34, 10, .55) 0, rgba(3, 34, 10, 0) 17%, rgba(3, 34, 10, 0) 36%, rgba(3, 34, 10, .7) 66%, rgba(3, 34, 10, .96) 100%); }
+.film::before { background: linear-gradient(180deg, rgba(3, 34, 10, .3) 0, rgba(3, 34, 10, .45) 30%, rgba(3, 34, 10, .9) 62%, rgba(3, 34, 10, .97) 100%); opacity: 0; transition: opacity .5s var(--ease); z-index: 2; }
+.film.held::before { opacity: 1; }
+
+.film-big { position: absolute; z-index: 5; left: 50%; top: 42%; width: 78px; height: 78px; margin: -39px 0 0 -39px; border-radius: 50%; border: 0; background: var(--gold); color: var(--green); cursor: pointer;
+  display: none; place-items: center; box-shadow: 0 0 0 10px rgba(187, 157, 79, .25); }
+.film-big svg { width: 30px; height: 30px; fill: currentColor; margin-left: 4px; }
+.film.waiting .film-big { display: grid; }
+
+/* The page opens on the home's icon turning into its photo (js/properties.js), over the film. The button beside the
+   name fills while the film downloads, then starts it. Until then the film's own words and buttons stay hidden. */
+.film-intro { position: absolute; inset: 0; height: auto; z-index: 7; transition: opacity .8s var(--ease), visibility 0s linear .8s; }
+.film-intro .prop-title h1 { font-size: clamp(2.6rem, 8vw, 7rem); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); line-height: 1; margin: 0; }
+.film.started .film-intro { opacity: 0; visibility: hidden; pointer-events: none; }
+.film:not(.started) .film-card, .film:not(.started) .film-bar, .film:not(.started) .film-big { visibility: hidden; }
+.film-start { position: relative; overflow: hidden; justify-content: center; min-width: 17.5em; background: rgba(3, 34, 10, .7); color: var(--gold-light); border: 1px solid var(--gold); cursor: progress; }
+.film-start i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(187, 157, 79, .4); transition: width .25s linear; }
+.film-start span { position: relative; font-variant-numeric: tabular-nums; }
+.film-start:hover, .film-start:focus-visible { background: rgba(3, 34, 10, .7); }
+.film-start.ready { background: var(--gold); color: var(--green); cursor: pointer; }
+.film-start.ready:hover, .film-start.ready:focus-visible { background: var(--gold-light); }
+.film-start.ready i { display: none; }
+.film-start.ready span::after { content: "\25B8"; margin-left: .7em; }
+
+/* the words over the picture */
+.film-card { position: absolute; z-index: 3; left: var(--gutter); right: var(--gutter); bottom: calc(var(--bar-h) + env(safe-area-inset-bottom)); display: flex; flex-direction: column; pointer-events: none; }
+.film-card button, .film-card a { pointer-events: auto; }
+.film-k { display: flex; align-items: center; gap: 1em; margin: 0 0 .9em; font-size: .7rem; letter-spacing: .24em; text-transform: uppercase; min-height: 1.4em; }
+.film-home { font-family: var(--font-display); font-size: 1rem; letter-spacing: .22em; color: var(--gold); }
+.film-shot { display: inline-flex; align-items: center; gap: .8em; color: rgba(255, 255, 255, .9); white-space: nowrap; }
+.film-shot::before { content: ""; width: 22px; height: 1px; background: var(--gold); }
+.film-shot.swap { animation: shot-in .5s var(--ease) both; }
+@keyframes shot-in { from { opacity: 0; transform: translateX(-8px); } }
+.ch { display: none; }
+.ch.on { display: block; animation: ch-in .7s var(--ease) both; }
+@keyframes ch-in { from { opacity: 0; transform: translateY(16px); } }
+.ch-n { font-size: .68rem; letter-spacing: .22em; text-transform: uppercase; color: var(--gold-light); margin: 0 0 .6em; }
+.ch h2 { font-family: var(--font-display); font-weight: 400; font-size: clamp(1.55rem, 6.6vw, 2.5rem); line-height: 1.14; letter-spacing: .01em; color: #fff; margin: 0; max-width: 15em; text-wrap: balance; }
+.chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 1em 0 0; }
+.chips li { font-size: .74rem; letter-spacing: .05em; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(231, 211, 154, .5); color: var(--gold-light); background: rgba(3, 34, 10, .5); }
+.points { list-style: none; display: none; padding: 0; margin: 1em 0 0; max-width: 34em; font-size: .95rem; line-height: 1.45; color: rgba(255, 255, 255, .92); }
+.points li { position: relative; padding: .5em 0 .5em 1.3em; border-top: 1px solid rgba(231, 211, 154, .2); }
+.points li::before { content: ""; position: absolute; left: 0; top: 1em; width: 7px; height: 5px; border-radius: 50%; background: var(--gold); transform: rotate(-30deg); }
+.film.held .points { display: block; }
+.film.held .points li { animation: ch-in .5s var(--ease) both; }
+.film.held .points li:nth-child(2) { animation-delay: .06s; }
+.film.held .points li:nth-child(3) { animation-delay: .12s; }
+.film.held .points li:nth-child(4) { animation-delay: .18s; }
+.ch-photo { display: none; }
+.film-acts { display: flex; gap: 8px; margin-top: 1.1em; min-height: 40px; }
+.film-more, .film-go, .film-btn { font: inherit; font-size: .74rem; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; padding: 11px 16px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(231, 211, 154, .6); background: rgba(3, 34, 10, .5); color: var(--gold-light); transition: background .3s var(--ease), color .3s var(--ease); }
+.film-more::before { content: "+"; margin-right: .6em; }
+.film-go { display: none; background: var(--gold); border-color: var(--gold); color: var(--green); }
+.film-go::after { content: "\25B8"; margin-left: .7em; }
+.film.held .film-go { display: inline-block; }
+.film.held .film-more { display: none; }
+.film-more:hover, .film-more:focus-visible, .film-btn:hover, .film-btn:focus-visible { background: var(--gold-light); color: var(--green); }
+.film-go:hover, .film-go:focus-visible { background: var(--gold-light); }
+
+/* when the film has finished */
+.film-end { position: absolute; inset: 0; z-index: 5; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: var(--header-h) var(--gutter) var(--bar-h);
+  background: rgba(3, 34, 10, .8); }
+.film.ended .film-end { display: flex; animation: ch-in .6s var(--ease) both; }
+.film.ended .film-card { visibility: hidden; }
+.film-end-name { font-family: var(--font-display); font-size: clamp(2.6rem, 9vw, 5.5rem); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); line-height: 1; margin: 0 0 .7em; }
+.film-end-acts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.film-btn.solid { background: var(--gold); border-color: var(--gold); color: var(--green); }
+
+/* the parts of the film: a tap goes to that part and stays on it; a drag along the bar moves through the film */
+.film-bar { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 12px; padding: 8px var(--gutter) calc(12px + env(safe-area-inset-bottom)); }
+.film-play { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(231, 211, 154, .6); background: rgba(3, 34, 10, .5); color: var(--gold-light); cursor: pointer;
+  display: grid; place-items: center; transition: background .3s var(--ease), color .3s var(--ease); }
+.film-play:hover, .film-play:focus-visible { background: var(--gold-light); color: var(--green); }
+.film-play svg { width: 19px; height: 19px; fill: currentColor; }
+.film-play .i-play { display: none; }
+.film.paused .film-play .i-play { display: block; }
+.film.paused .film-play .i-pause { display: none; }
+.film-track { flex: 1; min-width: 0; display: flex; gap: 5px; touch-action: pan-y; }
+.seg { flex: 1 0 auto; min-width: 0; padding: 14px 0 8px; border: 0; background: none; color: rgba(255, 255, 255, .62); font: inherit; font-size: .72rem; letter-spacing: .03em; text-align: left; cursor: pointer;
+  transition: color .3s var(--ease); }
+.seg i { display: block; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .28); overflow: hidden; transition: height .2s var(--ease), margin .2s var(--ease); }
+.seg b { display: block; height: 100%; width: 0; background: var(--gold-light); }
+.seg span { display: block; margin-top: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg.now { color: #fff; }
+.seg.now i, .film.scrubbing .seg i { height: 6px; margin: -1.5px 0; }
+.seg:hover, .seg:focus-visible { color: var(--gold-light); outline: none; }
+.seg:focus-visible span { text-decoration: underline; text-underline-offset: 3px; }
+.film.held .seg.now { color: var(--gold-light); }
+.film.held .seg.now span::before { content: "\21BB\00A0"; }
+
+/* ---------- the line that shows there is more below ---------- */
+.peek { display: flex; align-items: center; justify-content: center; gap: 1em; height: 52px; background: var(--cream); color: var(--ink); text-decoration: none; font-size: .72rem; letter-spacing: .2em; text-transform: uppercase; }
+.peek b { font-weight: 400; color: var(--gold-dim); animation: peek 1.8s ease-in-out infinite; }
+@keyframes peek { 50% { transform: translateY(4px); } }
+
+/* ---------- the summary below the film ---------- */
+.tour-end { background: var(--cream); color: var(--ink); padding: clamp(40px, 7vw, 110px) 0 clamp(60px, 9vw, 130px); }
+.tour-sum { text-align: center; padding: 0 var(--gutter); }
+.tour-end .kicker { color: var(--gold-dim); }
+.tour-end h2 { font-size: clamp(2.2rem, 6vw, 4.4rem); letter-spacing: .14em; text-transform: uppercase; margin: 0 0 .7em; }
+.tour-end .facts { display: grid; grid-template-columns: repeat(4, auto); justify-content: center; gap: clamp(14px, 4vw, 56px); }
+.tour-end .facts span { font-size: .62rem; letter-spacing: .12em; }
+.tour-end .panel-copy { margin: 2em auto 0; max-width: 32em; }
+.tour-cols { display: grid; gap: clamp(36px, 5vw, 80px); max-width: 1100px; margin: clamp(44px, 6vw, 90px) auto 0; padding: 0 var(--gutter); }
+.tour-cols h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.15rem; letter-spacing: .2em; text-transform: uppercase; color: var(--gold-dim); margin: 0; }
+.tour-end .amen { margin-top: 1.2em; }
+.tour-end .amen li, .know li { border-bottom: 1px solid rgba(20, 32, 26, .14); }
+.know { list-style: none; padding: 0; margin: 1.2em 0 0; }
+.know li { padding: .7em 0; line-height: 1.45; }
+.tour-close { text-align: center; padding: 0 var(--gutter); margin-top: clamp(50px, 7vw, 100px); }
+.tour-cta { display: inline-block; background: var(--green); color: var(--gold-light); text-decoration: none; padding: 16px 30px; border-radius: 999px; letter-spacing: .14em; text-transform: uppercase; font-size: .84rem;
+  transition: background .3s var(--ease), color .3s var(--ease); }
+.tour-cta:hover, .tour-cta:focus-visible { background: var(--gold); color: var(--green); }
+.tour-others { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; margin-top: 3em; }
+.tour-others span { font-size: .72rem; letter-spacing: .24em; text-transform: uppercase; opacity: .7; margin-right: .6em; }
+@media (min-width: 760px) { .tour-cols { grid-template-columns: 1fr 1fr; } }
+
+/* phones: while the details are open they take the place of the short labels, so the list fits a small screen */
+@media not ((min-width: 900px) and (orientation: landscape)) {
+  .film.held .chips { display: none; }
+  .film.held .ch h2 { font-size: clamp(1.3rem, 5.4vw, 2rem); }
+  .film.held .film-chs { max-height: calc(100vh - var(--peek) - var(--header-h) - var(--bar-h) - 110px); max-height: calc(100svh - var(--peek) - var(--header-h) - var(--bar-h) - 110px); overflow-y: auto; pointer-events: auto; scrollbar-width: none; }
+  .film-chs::-webkit-scrollbar { display: none; }
+  .points { font-size: .92rem; }
+  .points li { padding: .42em 0 .42em 1.3em; }
+}
+
+/* ---------- wide screens: the tall film on the left, the words and a photo of the part on the right ---------- */
+@media (min-width: 900px) and (orientation: landscape) {
+  .film { --bar-h: 88px; --top: calc(var(--header-h) + 8px); --fh: calc(100vh - var(--peek) - var(--top) - var(--bar-h) - 8px); --fw: calc(var(--fh) * 9 / 16); min-height: 560px; }
+  .film::before, .film::after { display: none; }
+  .film-glow { display: block; position: absolute; left: var(--gutter); top: var(--top); width: var(--fw); height: var(--fh); transform: scale(1.5, 1.25); filter: blur(46px) saturate(1.5); opacity: .5; }
+  .film-video { inset: auto; left: var(--gutter); top: var(--top); width: var(--fw); height: var(--fh); border-radius: 12px; box-shadow: 0 30px 80px rgba(0, 0, 0, .5); }
+  .film-big { left: calc(var(--gutter) + var(--fw) / 2); top: calc(var(--top) + var(--fh) / 2); }
+  .film-card { left: calc(var(--gutter) + var(--fw) + clamp(40px, 6vw, 110px)); top: var(--top); bottom: calc(var(--bar-h) + 8px); justify-content: center; }
+  .film-home { font-size: 1.15rem; }
+  .ch h2 { font-size: clamp(2rem, 3.3vw, 3.3rem); }
+  .chips li { font-size: .8rem; padding: 7px 14px; }
+  .points { display: block; font-size: 1.02rem; }
+  .film-more { display: none; }
+  .ch-photo { display: block; width: 100%; max-width: 30rem; height: min(24vh, 230px); object-fit: cover; border-radius: 8px; margin-top: 1.6em; }
+  .film-end { left: calc(var(--gutter) + var(--fw)); background: var(--green); }
+  .seg { font-size: .8rem; letter-spacing: .08em; }
+}
+@media (min-width: 900px) and (orientation: landscape) and (max-height: 820px) { .ch-photo { display: none; } }
+
+/* ---------- a phone held sideways: the film fills the height on the left, the words and the buttons sit beside it ---------- */
+@media (orientation: landscape) and (max-height: 560px) {
+  .film { --bar-h: 72px; --fh: calc(100vh - 16px); --fw: calc(var(--fh) * 9 / 16); height: 100vh; height: 100svh; min-height: 0; }
+  .film::before, .film::after, .film-glow, .ch-photo { display: none; }
+  .film-video { inset: auto; left: var(--gutter); top: 8px; width: var(--fw); height: var(--fh); border-radius: 10px; box-shadow: none; }
+  .film-big { left: calc(var(--gutter) + var(--fw) / 2); top: 50%; }
+  .film-card { left: calc(var(--gutter) + var(--fw) + 28px); top: var(--header-h); bottom: var(--bar-h); justify-content: center; }
+  .film-bar { left: calc(var(--gutter) + var(--fw) + 16px); }
+  .film-end { left: calc(var(--gutter) + var(--fw)); background: var(--green); padding-top: 0; }
+  .film-end-name { font-size: 2.2rem; }
+  .film-k { margin-bottom: .5em; }
+  .ch h2, .film.held .ch h2 { font-size: clamp(1.25rem, 3.2vw, 1.8rem); }
+  .chips { margin-top: .7em; }
+  .points { display: none; font-size: .9rem; }
+  .film.held .points { display: block; }
+  .film.held .chips { display: none; }
+  .film-more { display: inline-block; }
+  .film.held .film-more { display: none; }
+  .film-acts { margin-top: .7em; }
+  .film.held .film-chs { max-height: calc(100vh - var(--header-h) - var(--bar-h) - 84px); overflow-y: auto; pointer-events: auto; scrollbar-width: none; }
+  .seg { font-size: .72rem; letter-spacing: .03em; }
+}
+
+@media (prefers-reduced-motion: no-preference) { html:has(.tour-page) { scroll-behavior: smooth; } }
+@media (prefers-reduced-motion: reduce) {
+  .ch.on, .film.held .points li, .film-shot.swap, .peek b, .film.ended .film-end { animation: none; }
+}
