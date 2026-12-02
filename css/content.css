@@ -30,7 +30,8 @@ main h2 { font-size: clamp(1.9rem, 4.6vw, 3.8rem); line-height: 1.12; letter-spa
 .estate-text .reveal:nth-child(5) { transition-delay: .4s; }
 
 /* ---------- a home: pinned screen where the icon becomes the photo ---------- */
-.prop { position: relative; height: 330vh; background: var(--green); }
+/* The icon-to-photo change plays by itself (js/properties.js); the screen stays pinned for a short stretch after it. */
+.prop { position: relative; height: 150vh; background: var(--green); }
 .prop-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--green); color: var(--gold-light); }
 .prop-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; will-change: opacity, transform; }
 .prop-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: var(--veil, 0);
@@ -128,7 +129,7 @@ ul.places li { grid-template-columns: minmax(0, 1fr) auto; }
 .area + .area, .arrive { margin-top: clamp(36px, 5vw, 64px); }
 .area h3 { font-family: var(--font-body); font-weight: 400; font-size: .9rem; margin: 0 0 .4em; padding: 0 10px .9em; border-bottom: 1px solid var(--gold-dim); opacity: .8; }
 .area h3 b { display: block; font-family: var(--font-display); font-weight: 400; font-size: clamp(1.4rem, 2.2vw, 1.9rem); color: var(--green-3); letter-spacing: .04em; margin-bottom: .15em; }
-.arrive h3, .book-row h3 { font-family: var(--font-body); font-weight: 500; font-size: .78rem; letter-spacing: .28em; text-transform: uppercase; margin: 0 0 .6em; }
+.arrive h3 { font-family: var(--font-body); font-weight: 500; font-size: .78rem; letter-spacing: .28em; text-transform: uppercase; margin: 0 0 .6em; }
 .arrive h3 { color: var(--gold-dim); padding-left: 10px; }
 
 /* ---------- contact ---------- */
@@ -140,19 +141,15 @@ ul.places li { grid-template-columns: minmax(0, 1fr) auto; }
 .contact-in { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(36px, 6vw, 110px); align-items: start; }
 .contact h2 { color: #fff; }
 .contact .lede { color: rgba(255, 255, 255, .86); }
-.reach { list-style: none; padding: 0; margin: 2.2em 0 0; }
+.reach { list-style: none; padding: 0; margin: 0; }
 .reach li { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid rgba(231, 211, 154, .22); }
 .reach span { font-size: .72rem; letter-spacing: .24em; text-transform: uppercase; color: var(--gold); }
 /* body face here: Marcellus draws 0 and 1 like O and I, which is wrong for a phone number */
 .reach a { color: #fff; text-decoration: none; font-size: clamp(1.05rem, 1.5vw, 1.3rem); line-height: 1.4; overflow-wrap: anywhere;
   transition: color .3s var(--ease); }
 .reach a:hover, .reach a:focus-visible { color: var(--gold-light); }
-.book { border: 1px solid rgba(231, 211, 154, .3); border-radius: 10px; padding: clamp(22px, 3vw, 40px); background: rgba(3, 34, 10, .55); backdrop-filter: blur(6px); }
-.book-row + .book-row { margin-top: 1.8em; }
-.book-row h3 { color: var(--gold-light); }
-.book .links { grid-column: auto; }
-.book .link { color: #fff; border-color: rgba(231, 211, 154, .5); }
-.book .link:hover, .book .link:focus-visible { background: var(--gold-light); color: var(--green); border-color: var(--gold-light); }
+.reach-wrap { border: 1px solid rgba(231, 211, 154, .3); border-radius: 10px; padding: clamp(10px, 1.6vw, 22px) clamp(20px, 3vw, 40px); background: rgba(3, 34, 10, .55); backdrop-filter: blur(6px); }
+.reach li:last-child { border-bottom: 0; }
 
 .foot { background: var(--green); color: var(--gold-light); text-align: center; padding: clamp(40px, 6vw, 80px) var(--gutter) clamp(48px, 6vw, 80px); }
 .foot img { width: 64px; height: auto; margin: 0 auto .9em; display: block; }
@@ -170,7 +167,7 @@ ul.places li { grid-template-columns: minmax(0, 1fr) auto; }
   .estate-bg img { object-position: 50% 30%; }
   .estate::after { background: linear-gradient(180deg, var(--green) 0, rgba(3, 34, 10, 0) 14%, rgba(1, 11, 3, .1) 34%, rgba(1, 11, 3, .93) 62%, #010b03 88%, var(--green) 100%); }
   .estate-text { max-width: none; padding-bottom: 8vh; }
-  .prop { height: 290vh; }
+  .prop { height: 140vh; }
   .prop-text { grid-template-columns: minmax(0, 1fr); }
   .panel-copy { grid-row: auto; }
   .facts, .links { grid-column: 1; }

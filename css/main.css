@@ -25,8 +25,9 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 @media (max-width: 760px) { .nav { display: none; } .wordmark { font-size: .85rem; letter-spacing: .14em; } }
 
 /* ---------- opening sequence ---------- */
-.opening { height: 780vh; position: relative; }
-@media (max-width: 760px), (orientation: portrait) { .opening { height: 580vh; } }
+/* The sequence plays by itself (js/main.js), so the pinned stretch is short: a little travel to the finished logo,
+   then the logo's trip to the header. */
+.opening { height: calc(175vh + 80px); position: relative; }
 .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--green); }
 .card { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; will-change: clip-path, transform; background: var(--green-2);
   -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
