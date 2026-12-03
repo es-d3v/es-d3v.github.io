@@ -52,7 +52,7 @@ HOMES = [
     dict(id="crater", name="Crater", line=COPY["crater_line"], photo="c-fire", photo_alt="A campfire burning in Crater's fire-pit ring at night",
          text=COPY["crater_text"],
          facts=[("2", "bedrooms"), ("2", "bathrooms"), ("11", "guests")],
-         shots=[("c-front", "Front", "The front of the Crater cottage, with a tree in its lawn"),
+         shots=[("c-lawn", "Lawn", "Crater's lawn and fire-pit ring through banana leaves, a woman in yellow walking across, the porch behind"),
                 ("c-back", "Back", "The back of Crater: its porch and the round campfire ring in the lawn"),
                 ("c-porch", "From the porch", "Looking out from Crater's porch to the campfire ring and plantation"),
                 ("c-hall", "Sunken hall", "The sunken hall: two beds in a railed pit under a timber ceiling"),

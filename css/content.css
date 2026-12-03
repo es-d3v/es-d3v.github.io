@@ -42,6 +42,16 @@ main h2 { font-size: clamp(1.9rem, 4.6vw, 3.8rem); line-height: 1.12; letter-spa
 .prop-lines path { fill: none; stroke: var(--gold-mark); stroke-linecap: round; stroke-linejoin: round; }
 .prop-lines path.fill { fill: var(--gold-mark); }
 .prop-lines .ember { fill: var(--gold-light); }
+/* Beans: the yin-yang of two coffee beans, its cracks, the droplets it bursts into (filled, no outline) and the lines they become
+   (each droplet's stretch of line: width and colour are set as it lands and thins, js/properties.js) */
+.prop-lines path.bb-seg { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.prop-lines .yy-a, .prop-lines .drop-a { fill: var(--gold-light); stroke: none; }
+.prop-lines .yy-b, .prop-lines .drop-b { fill: var(--gold-mark); stroke: none; }
+.prop-lines .yy-rim { fill: none; stroke: var(--gold-light); }
+.prop-lines .yy-crease-a, .prop-lines .yy-crease-b { fill: none; stroke-width: 1.1px; stroke-linecap: round; }
+.prop-lines .yy-crease-a { stroke: var(--gold-light); }
+.prop-lines .yy-crease-b { stroke: var(--gold-mark); }
+.prop-lines .yy-crack { fill: none; stroke: var(--green); stroke-linecap: round; stroke-linejoin: miter; }
 .prop-title { position: absolute; z-index: 2; left: 0; top: 0; will-change: transform; white-space: nowrap; }
 /* the way in to the home's own page: beside the name (under it on a phone), once the icon has become the photo */
 .prop-title { max-width: calc(100vw - 2 * var(--gutter)); }

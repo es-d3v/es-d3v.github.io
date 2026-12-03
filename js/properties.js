@@ -1,8 +1,9 @@
 // Caffeine Villas — each home opens with a drawn icon that turns into its photo.
 //   Heritage: a house with two hanging lanterns, flames lit -> the lantern-lit pavilion
 //   Crater:   a fire in a ring, the flame breaking the ring's top -> the ring lies flat and becomes the campfire
-//   Beans:    two coffee beans -> their outlines become the two blocks, their centre lines the two posts
-// Every line is a list of points; the icon's points travel to where the same feature sits in the photo.
+//   Beans:    a stretched yin-yang whose dots are coffee beans, turning -> it stops, rounds, cracks and bursts into droplets
+//             that flow to the outline of the two blocks and the link, land as blobs and stretch out into its lines, details and all
+// Heritage and Crater: every line is a list of points; the icon's points travel to where the same feature sits in the photo.
 // Freeze one for checking with ?noloader=1&prop=crater:0.5 (name : progress 0..1).
 import { addLock } from './lock.js';
 
@@ -71,8 +72,65 @@ function lantern(x, px, pyTop, py) {
   ];
 }
 
+// ---------- Beans: the line drawing the droplets land on ----------
+// Every line of the front of the two blocks and the link between them, in photo space (1600 x 1067), read off a gridded copy of
+// the photo. Lines are grouped into features; a feature's droplets land along it in order and draw its lines in as they arrive.
+// fine: details only a few pixels big on a phone (louvres, railing bars), left out on narrow screens. Plants and trees are not drawn.
+const hl = (y, x1, x2) => [[x1, y], [x2, y]];
+const vl = (x, y1, y2) => [[x, y1], [x, y2]];
+const box = (x1, y1, x2, y2) => [[x1, y1], [x2, y1], [x2, y2], [x1, y2], [x1, y1]];
+const frameOpen = (x1, y1, x2, y2) => [[x1, y2], [x1, y1], [x2, y1], [x2, y2]];        // a door or window: open at the foot
+const bars = (x1, x2, step, y1, y2, skip = () => false) => { const out = []; for (let x = x1; x < x2; x += step) if (!skip(x)) out.push(vl(x, y1, y2)); return out; };
+const slats = (panels, y1, y2, step) => panels.flatMap(([a, b]) => { const out = []; for (let y = y1; y < y2; y += step) out.push(hl(y, a, b)); return out; });
+const BEANS_OUTLINE = [
+  // the left block
+  { lines: [[[375, 232], [704, 446], [604, 446], [604, 900], [137, 900], [137, 430], [0, 425], [375, 232]]] },  // roof, eaves and walls
+  { lines: [[[378, 260], [598, 393], [147, 390], [378, 260]]] },                                                  // the gable
+  { lines: [[[380, 262], [372, 388]], [[190, 389], [379, 287]], [[263, 324], [366, 386]], [[551, 392], [381, 287]], [[487, 327], [378, 386]]] },   // its truss
+  { lines: [hl(413, 178, 584)] },                                                                                 // the beam under it
+  { lines: [vl(143, 405, 656), vl(178, 413, 656), vl(586, 410, 656), vl(602, 405, 656)] },                         // upstairs columns
+  { lines: [[[120, 648], [120, 566], [605, 566], [605, 648]], hl(648, 120, 605), box(102, 656, 611, 672)] },        // balcony rail and floor
+  { fine: true, lines: bars(136, 600, 18, 568, 646) },                                                            // its bars
+  { lines: [frameOpen(325, 545, 380, 656), frameOpen(413, 546, 468, 656)] },                                       // upstairs doors
+  { lines: [frameOpen(203, 544, 301, 650), vl(236, 544, 650), vl(269, 544, 650), frameOpen(489, 547, 582, 650), vl(520, 547, 650), vl(552, 547, 650)] },   // upstairs windows
+  { fine: true, lines: slats([[207, 232], [240, 265], [273, 297], [493, 516], [524, 548], [556, 578]], 556, 640, 14) },   // their louvres
+  { lines: [hl(700, 150, 565)] },                                                                                 // ground-floor lintel
+  { lines: [vl(110, 700, 770), vl(141, 700, 770), vl(565, 700, 772), vl(597, 700, 772)] },                         // ground-floor columns
+  { lines: [box(93, 770, 145, 895), box(561, 772, 596, 895)] },                                                   // their stone bases
+  { lines: [frameOpen(500, 790, 560, 895), vl(530, 790, 895)] },                                                  // ground-floor window (the rest is behind the tree)
+  { fine: true, lines: slats([[504, 527], [533, 556]], 802, 890, 13) },
+  { lines: [hl(895, 77, 597), [[82, 895], [82, 970], [590, 970], [590, 900]]] },                                  // plinth
+  { lines: [hl(935, 258, 415), hl(948, 250, 415), hl(962, 240, 415)] },                                           // front steps
+  // the right block
+  { lines: [[[1206, 250], [1550, 454], [1425, 454], [1425, 904], [988, 904], [988, 446], [890, 446], [1206, 250]]] },
+  { lines: [[[1206, 275], [1428, 407], [998, 402], [1206, 275]]] },
+  { lines: [[[1205, 277], [1214, 401]], [[1044, 402], [1206, 301]], [[1100, 340], [1211, 400]], [[1386, 406], [1209, 301]], [[1318, 345], [1220, 400]]] },
+  { lines: [hl(425, 1002, 1398)] },
+  { lines: [vl(985, 415, 667), vl(1002, 420, 667), vl(1400, 420, 667), vl(1420, 415, 667)] },
+  { lines: [[[985, 657], [985, 578], [1435, 578]], hl(657, 985, 1435), box(975, 667, 1462, 683)] },
+  { fine: true, lines: bars(1000, 1430, 18, 580, 655) },
+  { lines: [frameOpen(1104, 555, 1157, 667), frameOpen(1190, 556, 1247, 667)] },
+  { lines: [frameOpen(1008, 555, 1083, 657), vl(1046, 555, 657), frameOpen(1262, 557, 1358, 657), vl(1294, 557, 657), vl(1326, 557, 657)] },
+  { fine: true, lines: slats([[1023, 1044], [1050, 1078], [1267, 1290], [1298, 1322], [1331, 1354]], 567, 650, 14) },
+  { lines: [hl(715, 1027, 1417)] },
+  { lines: [vl(992, 700, 777), vl(1027, 715, 777), vl(1418, 715, 780), vl(1450, 700, 780)] },
+  { lines: [box(992, 777, 1028, 897), box(1420, 780, 1468, 897)] },
+  { lines: [frameOpen(1105, 800, 1157, 897), frameOpen(1180, 800, 1250, 937), vl(1215, 800, 937)] },               // ground-floor doors
+  { lines: [frameOpen(1030, 795, 1072, 897), frameOpen(1265, 792, 1340, 897), vl(1302, 792, 897)] },               // and windows
+  { fine: true, lines: slats([[1035, 1067], [1270, 1298], [1307, 1335]], 806, 890, 13) },
+  { lines: [hl(900, 960, 1470), [[965, 900], [965, 995], [1485, 995], [1485, 900]]] },
+  { lines: [hl(940, 1165, 1312), hl(955, 1157, 1322), hl(970, 1149, 1333), hl(985, 1141, 1344)] },
+  // the link between them: its roof, the two tall posts, its balcony
+  { lines: [[[668, 478], [918, 482], [898, 612], [702, 612], [668, 478]]] },
+  { lines: [[[696, 446], [684, 992]], [[896, 454], [908, 996]]] },
+  { lines: [hl(622, 615, 955), hl(697, 615, 955), hl(707, 615, 955)] },
+  { fine: true, lines: bars(630, 950, 20, 624, 695, x => (x >= 686 && x <= 700) || (x >= 890 && x <= 912)) },
+];
+
 // ---------- the three homes ----------
 // icon: in a 100 x 100 box. to: where that feature is in the photo (1600 x 1067).
+// play: seconds the change takes for this home (PLAY_S if not given). windows: when the lines fade, the photo comes up and
+// zooms, the veil darkens and the name moves, as ranges of progress q (WINDOWS if not given).
 // focus: the part of the photo that must stay in view on any screen. closed / fill: how the line is drawn.
 // A flame is not a fixed shape: it is described by where it stands (cx, base), how tall (tip), how wide (w) and how it leans,
 // and is redrawn every frame so it can lick and sway.
@@ -107,16 +165,19 @@ const PROPS = {
       { flame: { icon: { cx: 50, base: 72, tip: 40, w: 3.8, lean: 0 }, to: { cx: 802, base: 833, tip: 705, w: 13, lean: 0 }, speed: 1.7, phase: 1.1, sway: .8 }, fill: .6, bare: true },
     ],
   },
+  // Beans has no morphing strokes: a spinning yin-yang of two coffee beans bursts into droplets that pour into the line drawing
+  // (see "Beans: the burst" below). It takes longer, so the photo and the name wait until the drawing is complete.
   beans: {
     focus: [0, 215, 1560, 1010],
-    strokes: [
-      { icon: oval(30, 50, 17, 28, -8), to: loop([375, 232], [704, 446], [604, 446], [604, 900], [137, 900], [137, 430], [0, 425]), closed: true },      // left bean -> left block
-      { icon: crease(30, 50, 26, 5.2, -8), to: line([692, 446], [692, 992]) },                                                                       // its crease -> left post
-      { icon: oval(70, 50, 17, 28, 8), to: loop([1206, 250], [1550, 454], [1425, 454], [1425, 904], [988, 904], [988, 446], [890, 446]), closed: true }, // right bean -> right block
-      { icon: crease(70, 50, 26, 5.2, 8), to: line([898, 454], [898, 996]) },                                                                        // its crease -> right post
-    ],
+    play: 4.3,
+    // the photo's settle-in zoom is over before it shows, so it lies exactly under the lines it takes over from
+    // the name stays in the middle while the drawing forms and moves to its corner as the photo comes up, like the other homes
+    windows: { fade: [.78, .95], photo: [.735, .9], zoom: [.5, .735], veil: [.76, .93], title: [.76, .97] },
+    burst: { step: 260, most: 340, outline: BEANS_OUTLINE },          // a droplet per 260 photo px of line, 340 at most
+    strokes: [],
   },
 };
+const WINDOWS = { fade: [.62, .88], photo: [.48, .82], zoom: [.48, 1], veil: [.55, .88], title: [.52, .9] };
 
 // One tongue of flame, as N points: starts at its sharp tip, runs down one side, round the base and back up the other.
 // A ripple climbs it from the base to the tip, so the tip whips while the base stays put.
@@ -138,6 +199,257 @@ function tongue(f, time, opt) {
 }
 const mixFlame = (a, b, m) => ({ cx: lerp(a.cx, b.cx, m), base: lerp(a.base, b.base, m), tip: lerp(a.tip, b.tip, m), w: lerp(a.w, b.w, m), lean: lerp(a.lean, b.lean, m) });
 
+// ---------- Beans: the burst ----------
+// At rest: a yin-yang stretched into an ellipse, its two dots small coffee beans, the whole thing turning and the beans spinning
+// the other way. When it plays: it slows to a fixed angle, rounds into a circle, cracks, bursts into droplets, and each droplet
+// flows on a curve to its own point on the line drawing of the building. Every line is made of its droplets: each lands as a
+// blob, then runs out along the line both ways to the ends of its own stretch, thinning and turning gold as it goes, until
+// the stretches meet and the drawing is whole.
+// Everything is worked out from (q, time, enter) with seeded random numbers, so it can be frozen at any q or run backwards;
+// the one thing remembered is how long the disc has been turning at rest.
+const rnd = (i, j) => frac(Math.sin((i + 1) * (12.9898 + j * 7.13)) * 43758.5453);
+const easeOut = t => 1 - (1 - t) * (1 - t);
+const ptsD = pts => pts.map((p, k) => (k ? 'L' : 'M') + p[0].toFixed(3) + ' ' + p[1].toFixed(3)).join('');
+const B = {                    // the burst's clock, as progress q of the play
+  spin: 40, beanSpin: -110,    // degrees a second at rest: the body one way, the beans faster the other
+  angle: -35, beanAngle: 30,   // where they come to rest
+  settle: [0, .2], round: [.09, .22],
+  crack: [.2, .255], crackGrow: .045, tremble: [.21, .3],
+  burst: [.3, .33], gone: [.3, .325],                    // droplets appear in the first window; the disc fades over the second
+  blast: .32, blastT: .45,                                // the share of its way a droplet covers in the burst, and of its time
+  arrive: [.465, .57], span: [.03, .07],               // when a feature's droplets land, and how spread out
+  spread: .07,                                          // how long a landed droplet takes to run out into its stretch of line
+  stretch: 1.55,                                          // the yin-yang's long axis over its short one, at rest
+};
+// The dark half of a unit yin-yang: the right half, plus the lower head, less the upper head. inDark() is the same shape as a test.
+const YY_DARK = 'M0 -1A1 1 0 0 1 0 1A.5 .5 0 0 1 0 0A.5 .5 0 0 0 0 -1Z';
+const inDark = (x, y) => Math.hypot(x, y - .5) < .5 || (x > 0 && Math.hypot(x, y + .5) >= .5);
+
+function el(tag, cls, parent) {
+  const e = document.createElementNS(NS, tag);
+  if (cls) e.setAttribute('class', cls);
+  parent.appendChild(e);
+  return e;
+}
+
+// Creates the yin-yang, the cracks, the outline paths and the droplets, all hidden until render() shows them.
+function burstSetup(def, svg) {
+  const lines = el('g', 'bb-lines', svg), disc = el('g', 'yy', svg), drops = el('g', 'bb-drops', svg);
+  disc.style.opacity = 0; drops.style.display = 'none';
+  const body = el('g', '', disc);
+  el('circle', 'yy-a', body).setAttribute('r', 1);
+  el('path', 'yy-b', body).setAttribute('d', YY_DARK);
+  // cracks: jagged lines from near the middle out past the rim, each growing from its inner end
+  const cracks = Array.from({ length: 7 }, (_, k) => {
+    const r = j => rnd(500 + k, j), a0 = (k + r(1) * .7) * Math.PI * 2 / 7, pts = [];
+    for (let s = 0; s <= 6; s++) {
+      const rad = lerp(.06 + .16 * r(2), 1.04, s / 6), a = a0 + (s ? (r(3 + s) - .5) * .5 : 0);
+      pts.push([rad * Math.cos(a), rad * Math.sin(a)]);
+    }
+    const p = el('path', 'yy-crack', body);
+    p.setAttribute('d', ptsD(pts)); p.setAttribute('pathLength', '1');        // (no non-scaling stroke: it breaks the dash)
+    p.style.strokeDasharray = '1 2';
+    return { el: p, at: lerp(B.crack[0], B.crack[1], r(10)) };
+  });
+  const rim = el('circle', 'yy-rim', body);
+  rim.setAttribute('r', 1); rim.setAttribute('vector-effect', 'non-scaling-stroke');
+  // the two dots are coffee beans, each in the other half's colour, kept round (outside the stretch) and spun on their own
+  const bean = (fill, line) => {
+    const g = el('g', '', disc);
+    el('path', fill, g).setAttribute('d', ptsD(oval(0, 0, .64, 1)) + 'Z');
+    const c = el('path', line, g);
+    c.setAttribute('d', ptsD(crease(0, 0, .92, .22))); c.setAttribute('vector-effect', 'non-scaling-stroke');
+    return g;
+  };
+  const beans = [bean('yy-a', 'yy-crease-b'), bean('yy-b', 'yy-crease-a')];        // in the dark head (0, .5), in the light head (0, -.5)
+  // the outline, in photo space: lines grouped by feature, each with its length; the droplets make the lines themselves
+  const feats = def.outline.map(f => {
+    const parts = f.lines.map(pts => {
+      let len = 0;
+      for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      return { pts, len };
+    });
+    return { fine: !!f.fine, parts, len: parts.reduce((s, p) => s + p.len, 0), cy: f.lines.flat().reduce((s, p) => s + p[1], 0) / f.lines.flat().length };
+  });
+  // each droplet is two shapes: the filled drop that flies (in front) and the stretch of line it becomes (in the lines group);
+  // they are made as the layout needs them
+  return { disc, body, rim, cracks, beans, drops, lines, pool: [], feats };
+}
+
+// The point at length l along a polyline (screen points pts, running lengths cum), and the segment it falls in.
+function pointAt(pts, cum, l) {
+  let i = 1;
+  while (i < pts.length - 1 && cum[i] < l) i++;
+  const t = cum[i] > cum[i - 1] ? clamp((l - cum[i - 1]) / (cum[i] - cum[i - 1])) : 0;
+  return { i, p: [lerp(pts[i - 1][0], pts[i][0], t), lerp(pts[i - 1][1], pts[i][1], t)] };
+}
+// The piece of that polyline from length l1 to l2, as path data.
+function piece(pts, cum, l1, l2) {
+  const a = pointAt(pts, cum, l1), b = pointAt(pts, cum, l2), out = [a.p];
+  for (let i = a.i; i < b.i; i++) out.push(pts[i]);               // the corners in between: the piece bends round them
+  out.push(b.p);
+  return out.map((p, k) => (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+}
+
+// A colour token as [r, g, b], read once from the page's styles.
+function rgb(name) {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const m = v.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i);
+  if (m) return [1, 2, 3].map(k => parseInt(m[k], 16));
+  const n = v.match(/\d+(\.\d+)?/g);
+  return n ? n.slice(0, 3).map(Number) : [176, 134, 42];
+}
+
+// Placed afresh on every layout: where the disc sits, the outline in screen space, and every droplet's start, path, timing
+// and the stretch of line it becomes.
+function burstLayout(it, sc, ox, oy, cx, cy, u) {
+  const b = it.burst, g = it.geo, narrow = g.vw < 700;
+  const R = 36 * u;                                       // the disc's radius once round; stretched, its long half-axis is R * 1.245
+  Object.assign(g, { cx, cy, R });
+  if (!b.tone) b.tone = { a: rgb('--gold-light'), b: rgb('--gold-mark') };
+  const P = ([x, y]) => [ox + x * sc, oy + y * sc];
+  const live = b.feats.filter(f => !f.fine || !narrow);    // on a phone the louvres and railing bars are left out
+  // every line gets its own droplets: one per `step` of its length (at least one), the step raised until they fit in `most`
+  let step = it.def.burst.step;
+  const need = st => live.reduce((s, f) => s + f.parts.reduce((t, p) => t + Math.max(1, Math.round(p.len / st)), 0), 0);
+  while (need(step) > it.def.burst.most) step *= 1.1;
+  const n = need(step);
+  while (b.pool.length < n) {
+    const drop = el('path', 'drop-a', b.drops), seg = el('path', 'bb-seg', b.lines);
+    drop.style.display = 'none'; seg.style.display = 'none';
+    b.pool.push({ drop, seg });
+  }
+  b.pool.forEach((p, k) => { p.seg.style.display = 'none'; p.drop.style.display = 'none'; p.used = k < n; });
+  const rMin = clamp(.55 * u, 1.5, 2.6);                   // sizes run about 1 : 4 from here, bigger for more line to make
+  const ang = B.angle * Math.PI / 180;
+  b.list = []; b.lastA = 0;
+  let i = 0;
+  live.forEach(f => {
+    const fr = j => rnd(300 + b.feats.indexOf(f), j), lineW = f.fine ? .9 : 1.5;
+    // higher features land first, so the house pours in from the roof down; along a feature, in order from its start
+    const a0 = lerp(B.arrive[0], B.arrive[1], .75 * f.cy / PH + .25 * fr(1)), span = lerp(B.span[0], B.span[1], fr(2));
+    let before = 0;
+    for (const part of f.parts) {
+      const pts = part.pts.map(P), cum = [0];
+      for (let m = 1; m < pts.length; m++) cum.push(cum[m - 1] + Math.hypot(pts[m][0] - pts[m - 1][0], pts[m][1] - pts[m - 1][1]));
+      const L = cum[cum.length - 1], k = Math.max(1, Math.round(part.len / step));
+      for (let j = 0; j < k; j++, i++) {
+        const r = m => rnd(i, m);
+        // this droplet owns the stretch [lo, hi] of the line and lands inside it, near its middle
+        const lo = L * j / k, hi = L * (j + 1) / k, mid = lerp(lo, hi, .5 + (r(13) - .5) * .4);
+        const s = (before + part.len * (j + .5) / k) / f.len;
+        const a = a0 + span * s + (r(2) - .5) * .015;
+        const [tx, ty] = pointAt(pts, cum, mid).p;
+        b.lastA = Math.max(b.lastA, a);
+        // start inside the disc, on the side facing where it is going; the colour is the half it starts in
+        const toward = Math.atan2(ty - cy, tx - cx) + (r(3) - .5) * 1.6, rad = .12 + .8 * Math.sqrt(r(4));
+        const lx = rad * Math.cos(toward - ang), ly = rad * Math.sin(toward - ang), dark = inDark(lx, ly);
+        const sx = cx + R * rad * Math.cos(toward), sy = cy + R * rad * Math.sin(toward), dx = Math.cos(toward), dy = Math.sin(toward);
+        const tb = lerp(B.burst[0], B.burst[1], r(6)), dist = Math.hypot(tx - sx, ty - sy) || 1;
+        const off = (r(8) - .5) * .7, nx = -(ty - sy) / dist, ny = (tx - sx) / dist;     // the curve bows to one side
+        const out = dist * (.25 + .2 * r(5));                                          // it leaves the disc straight outwards
+        const { drop, seg } = b.pool[i];
+        drop.setAttribute('class', dark ? 'drop-b' : 'drop-a');
+        seg.setAttribute('class', f.fine ? 'bb-seg fine' : 'bb-seg');
+        seg.st = undefined;                                                           // its last drawn state: none yet
+        b.list.push({ drop, seg, sx, sy, tx, ty, tb, t0: tb, a, pts, cum, lo, hi, mid, lineW, from: dark ? b.tone.b : b.tone.a,
+          qx: sx + dx * out + nx * dist * off, qy: sy + dy * out + ny * dist * off,
+          r: rMin * (1 + 3 * (.55 * clamp((hi - lo) / (1.2 * R)) + .45 * r(9) ** 1.6)), wob: r(10) < .3 ? 4 + 6 * r(11) : 0, wp: r(12) * 6.3 });
+      }
+      before += part.len;
+    }
+  });
+}
+
+// Where a droplet is at q, on one curve from the disc to its point: thrown out fast by the burst, slowing as it hangs,
+// then flowing on and easing in to land. It never stops on the way.
+function dropAt(d, q) {
+  const t = clamp((q - d.t0) / (d.a - d.t0)), k = 1 - Math.min(1, t / B.blastT);
+  const v = B.blast * (1 - k * k * k) + (1 - B.blast) * smooth(0, 1, t), w = 1 - v;
+  return [w * w * d.sx + 2 * w * v * d.qx + v * v * d.tx, w * w * d.sy + 2 * w * v * d.qy + v * v * d.ty];
+}
+
+// A droplet as a filled shape around (0, 0), its round head at the front: a circle when slow, a teardrop with a longer tail the
+// faster it goes, a little narrower as it stretches.
+function dropD(stretch, w) {
+  const L = 1 + (stretch - 1) * 1.8, k = clamp((L - 1) / 1.5);
+  const c1x = -L * lerp(1, .45, k), c1y = w * lerp(.55, .2, k), c2x = lerp(-.55, -.8, k);
+  const f = x => x.toFixed(2);
+  return `M${f(-L)} 0C${f(c1x)} ${f(-c1y)} ${f(c2x)} ${f(-w)} 0 ${f(-w)}A1 ${f(w)} 0 0 1 0 ${f(w)}C${f(c2x)} ${f(w)} ${f(c1x)} ${f(c1y)} ${f(-L)} 0Z`;
+}
+
+function burstRender(it, q, time, draw) {
+  const b = it.burst, g = it.geo, u = g.unit;
+  // the disc: turning at rest, coming to its angle, rounding, trembling as it cracks, then gone
+  // The turning stops where it is when the play starts and picks up from there when it resets, so nothing jumps: the
+  // seconds spent at rest are counted, not the clock. From there the body carries on at the speed it had and slows into
+  // its angle (it swings back only if it is under a quarter turn past it), and the beans the same in their own direction.
+  if (q > 0) b.off = time - (b.rest || 0); else b.rest = time - (b.off || 0);
+  const rest = b.rest || 0, left = (a, back) => a - 360 * Math.floor((a + back) / 360);
+  const s = clamp((q - B.settle[0]) / (B.settle[1] - B.settle[0])), s2 = s * s, s3 = s2 * s;
+  const T = (B.settle[1] - B.settle[0]) * (it.def.play || PLAY_S);              // the slowing-down, in seconds
+  const slow = (from, to, speed) => from * (2 * s3 - 3 * s2 + 1) + T * speed * (s3 - 2 * s2 + s) + to * (3 * s2 - 2 * s3);
+  const theta = slow(B.angle + left(B.spin * rest - B.angle, 270), B.angle, B.spin);
+  const beta = slow(B.beanAngle + left(B.beanSpin * rest - B.beanAngle, 90), B.beanAngle, B.beanSpin);
+  const e = lerp(B.stretch, 1, easeInOut(smooth(B.round[0], B.round[1], q)));
+  const gone = smooth(B.gone[0], B.gone[1], q);
+  const shake = u * .35 * smooth(B.tremble[0], B.tremble[1], q) * (1 - gone);
+  const jx = shake * Math.sin(time * 61), jy = shake * Math.cos(time * 47 + 1);
+  const grow = lerp(.6, 1, easeOut(smooth(0, .85, draw))) * (1 + .06 * smooth(B.tremble[1] - .03, B.gone[1], q));     // grows in on entering; swells as it breaks
+  const R = g.R * grow, sx = R / Math.sqrt(e), sy = R * Math.sqrt(e), cx = g.cx + jx, cy = g.cy + jy;
+  const showDisc = q < B.gone[1];
+  b.disc.style.display = showDisc ? '' : 'none';
+  if (showDisc) {
+    b.disc.style.opacity = smooth(0, .85, draw) * (1 - gone);
+    b.body.setAttribute('transform', `translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${theta.toFixed(2)}) scale(${sx.toFixed(2)} ${sy.toFixed(2)})`);
+    b.rim.style.strokeWidth = (g.vw < 700 ? 1 : 1.3) + 'px';
+    for (const c of b.cracks) {
+      const t = smooth(c.at, c.at + B.crackGrow, q);
+      c.el.style.visibility = t > 0 ? 'visible' : 'hidden';
+      c.el.style.strokeDashoffset = 1 - t;
+      c.el.style.strokeWidth = (lerp(1.2, 2.4, smooth(B.crack[0], B.gone[0], q)) * (g.vw < 700 ? .8 : 1) / R).toFixed(4);   // in disc units
+    }
+    const th = theta * Math.PI / 180, ct = Math.cos(th), st = Math.sin(th), rb = .17 * R;
+    b.beans.forEach((bg, k) => {
+      const ly = (k ? -.5 : .5) * sy, x = cx - ly * st, y = cy + ly * ct;
+      bg.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(theta + beta).toFixed(2)}) scale(${rb.toFixed(2)})`);
+    });
+  }
+  // the droplets
+  const flying = q >= B.burst[0] && q < b.lastA;
+  b.drops.style.display = flying ? '' : 'none';
+  for (const d of b.list) {
+    // in flight: the filled drop, arriving round at three quarters of its size
+    const born = smooth(d.tb, d.tb + .02, q), inAir = flying && born > 0 && q < d.a;
+    if (inAir) {
+      const [x, y] = dropAt(d, q), [px, py] = dropAt(d, q - .006);
+      const vx = x - px, vy = y - py, sp = Math.hypot(vx, vy);
+      const v = clamp((q - d.t0) / (d.a - d.t0)), inFlight = q > d.t0 ? Math.sin(Math.PI * v) : 0;
+      const r = d.r * born * (1 - .25 * smooth(.85, 1, v));
+      const stretch = 1 + Math.min(1.2, sp / (d.r * 3));                        // a drop, never a streak
+      const w = (1 / Math.pow(stretch, .3)) * (d.wob ? 1 + .2 * Math.sin(time * d.wob + d.wp) * inFlight : 1);
+      const dir = sp > .05 ? Math.atan2(vy, vx) : Math.atan2(d.ty - y, d.tx - x);
+      d.drop.setAttribute('d', dropD(stretch, w));
+      d.drop.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(dir * 180 / Math.PI).toFixed(1)}) scale(${r.toFixed(2)})`);
+    }
+    if (inAir !== d.air) { d.air = inAir; d.drop.style.display = inAir ? '' : 'none'; }
+    // landed: in the same frame the drop goes, its stretch of line appears as a dot of the same size, then runs out both
+    // ways to the ends of its stretch, thinning to the line's weight and turning to the line's colour
+    const E = q < d.a ? -1 : easeOut(clamp((q - d.a) / B.spread));
+    if (E === d.seg.st) continue;                    // unchanged since the last frame: nothing to write
+    d.seg.st = E;
+    if (E < 0) { d.seg.style.display = 'none'; continue; }
+    const half = .25;                                // a dot still has a little length, so every browser paints its caps
+    let l1 = lerp(d.mid, d.lo, E), l2 = lerp(d.mid, d.hi, E);
+    if (l2 - l1 < 2 * half) { l1 = Math.max(d.lo, d.mid - half); l2 = Math.min(d.hi, d.mid + half); }
+    const k = (1 - E) * (1 - E), c = d.from.map((v, j) => Math.round(lerp(b.tone.b[j], v, k)));
+    d.seg.setAttribute('d', piece(d.pts, d.cum, l1, l2));
+    d.seg.style.strokeWidth = (d.lineW + (1.5 * d.r - d.lineW) * k).toFixed(2) + 'px';
+    d.seg.style.stroke = `rgb(${c[0]},${c[1]},${c[2]})`;
+    d.seg.style.display = '';
+  }
+}
+
 // ---------- set up ----------
 const NS = 'http://www.w3.org/2000/svg';
 const items = [...document.querySelectorAll('.prop')].map(section => {
@@ -157,8 +469,9 @@ const items = [...document.querySelectorAll('.prop')].map(section => {
     const r = j => frac(Math.sin((i + 1) * (12.9898 + j * 7.13)) * 43758.5453);
     return { el: c, life: 1.4 + 1.6 * r(1), offset: r(2) * 3, side: (r(3) - .5) * 2, drift: (r(4) - .5) * 2, size: .6 + .8 * r(5), wob: 2 + 4 * r(6) };
   });
-  return { section, def, svg, paths, embers, stage: section.querySelector('.prop-stage'), photo: section.querySelector('.prop-photo'),
-           title: section.querySelector('.prop-title'), more: section.querySelector('.prop-more'), on: false };
+  const burst = def.burst ? burstSetup(def.burst, svg) : null;                   // Beans: the yin-yang, its droplets and the outline
+  return { section, def, svg, paths, embers, burst, win: { ...WINDOWS, ...(def.windows || {}) }, stage: section.querySelector('.prop-stage'),
+           photo: section.querySelector('.prop-photo'), title: section.querySelector('.prop-title'), more: section.querySelector('.prop-more'), on: false };
 });
 
 // Main page only (a home's own page has no .prop-more): while a home's icon is turning into its photo the bottom nav
@@ -204,6 +517,7 @@ function layout(it) {
   it.geo = { vw, vh, iconBottom: iy + S, unit: u,
     from: it.def.strokes.map(s => s.flame ? place(s.flame.icon, u, u, ix, iy) : s.icon.map(([x, y]) => [ix + x * u, iy + y * u])),
     to: it.def.strokes.map(s => s.flame ? place(s.flame.to, sc, sc, ox, oy) : s.to.map(([x, y]) => [ox + x * sc, oy + y * sc])) };
+  if (it.burst) burstLayout(it, sc, ox, oy, ix + S / 2, iy + S / 2, u);
   it.tw = it.title.offsetWidth; it.th = it.title.offsetHeight;
   // where the name comes to rest: clear of the bottom nav, with room for the button that appears beside or under it
   it.section.classList.add('measure');
@@ -239,7 +553,7 @@ function advance(it, dt) {
   if (it.armed) {
     it.wait += dt;
     const leaving = r.top < -(it.section.offsetHeight - vh) - 4;              // moving off past the start: finish quickly
-    if (it.wait >= HOLD_S || leaving) it.q = Math.min(1, it.q + dt / (leaving ? RUSH_S : PLAY_S));
+    if (it.wait >= HOLD_S || leaving) it.q = Math.min(1, it.q + dt / (leaving ? RUSH_S : it.def.play || PLAY_S));
   } else {
     it.wait = 0;
     it.q = Math.max(0, it.q - dt / RESET_S);
@@ -248,9 +562,9 @@ function advance(it, dt) {
 
 // enter: how far the screen has risen into view (0..1). q: progress of the icon-to-photo change (0..1), see advance().
 function render(it, time) {
-  const g = it.geo, r = it.section.getBoundingClientRect();
+  const g = it.geo, r = it.section.getBoundingClientRect(), W = it.win;
   const enter = clamp(1 - r.top / g.vh), q = it.q;
-  const draw = q > 0 ? 1 : smooth(.2, .95, enter), fade = 1 - smooth(.62, .88, q);
+  const draw = q > 0 ? 1 : smooth(.2, .95, enter), fade = 1 - smooth(W.fade[0], W.fade[1], q);
   const m = easeInOut(clamp((q - .06) / .42));       // one clock for every line: they all leave and all land together
   let fire = null;                                   // the tallest tongue, for the embers to rise from
 
@@ -286,14 +600,15 @@ function render(it, time) {
     e.el.setAttribute('r', (Math.max(.8, fire.w * .075) * e.size * (1 - .5 * life)).toFixed(2));
     e.el.style.opacity = draw < 1 ? 0 : Math.sin(Math.PI * Math.min(1, life * 1.15)) ** .7 * .9;
   }
+  if (it.burst) burstRender(it, q, time, draw);
   it.svg.style.opacity = fade;
 
-  const show = smooth(.48, .82, q);                 // the photo comes up only once the lines have landed
+  const show = smooth(W.photo[0], W.photo[1], q);   // the photo comes up only once the lines have landed
   it.photo.style.opacity = show;
-  it.photo.style.transform = `scale(${lerp(1.07, 1, smooth(.48, 1, q))})`;   // it settles as it appears
-  it.stage.style.setProperty('--veil', smooth(.55, .88, q));
+  it.photo.style.transform = `scale(${lerp(1.07, 1, smooth(W.zoom[0], W.zoom[1], q))})`;   // it settles as it appears
+  it.stage.style.setProperty('--veil', smooth(W.veil[0], W.veil[1], q));
 
-  const tt = smooth(.52, .9, q);                    // the name moves from under the icon to the photo's corner
+  const tt = smooth(W.title[0], W.title[1], q);     // the name moves from under the icon to the photo's corner
   const x = lerp(g.vw / 2 - it.tw / 2, it.gutter, tt), y = lerp(g.iconBottom + g.vh * .03, it.restY, tt);
   it.title.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
   it.title.style.opacity = smooth(.3, .85, enter);
