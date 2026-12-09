@@ -23,6 +23,9 @@ MAN = json.load(open(os.path.join(HERE, "..", "img", "photos", "manifest.json"))
 # Every sentence on the main page is in tools/copy.json (the homes' own pages: tools/tours.json). Edit the words there.
 _amp = lambda v: v.replace("&", "&amp;") if isinstance(v, str) else [x.replace("&", "&amp;") for x in v]
 COPY = {k: _amp(v) for k, v in json.load(io.open(os.path.join(HERE, "copy.json"), encoding="utf-8")).items()}
+# Marks an element whose words come straight from one entry of copy.json, so the admin editor (admin/ beside the site
+# folder) can edit it in place and save the change back to that entry. Visitors see no difference.
+E = lambda key: f' data-cms="copy:{key}"'
 
 
 def srcset(name):
@@ -86,7 +89,7 @@ def home(h):
       {img(h["photo"], h["photo_alt"], "100vw", cls="prop-photo")}
       <svg class="prop-lines" aria-hidden="true"></svg>
       <div class="prop-title">
-        <p class="kicker">{h["line"]}</p>
+        <p class="kicker"{E(h["id"] + "_line")}>{h["line"]}</p>
         <div class="prop-name"><h2>{h["name"]}</h2>{tour}</div>
       </div>
       <p class="prop-more" aria-hidden="true">More below<svg viewBox="0 0 14 20"><path d="M7 1v17M1.5 12.5 7 18l5.5-5.5"/></svg></p>
@@ -94,7 +97,7 @@ def home(h):
   </section>
   <section class="prop-body" aria-label="{h["name"]} details">
     <div class="prop-text reveal">
-      <p class="panel-copy">{h["text"]}</p>
+      <p class="panel-copy"{E(h["id"] + "_text")}>{h["text"]}</p>
       <ul class="facts">{facts}</ul>
     </div>
     <div class="strip-wrap reveal">
@@ -226,10 +229,10 @@ MAIN = f'''<main id="top">
   <section class="estate" id="estate">
     <div class="estate-bg" data-parallax-bg=".3">{img("estate-night", "Heritage's tiled roofs, its stone forecourt and the lit pool seen from above after dark, with the lamps on", "(min-width: 900px) 40vw, 100vw")}</div>
     <div class="estate-text">
-      <p class="kicker reveal">{COPY["estate_kicker"]}</p>
-      <h2 class="reveal">{COPY["estate_h2"]}</h2>
-      <p class="lede reveal">{COPY["estate_p1"]}</p>
-      <p class="lede reveal">{COPY["estate_p2"]}</p>
+      <p class="kicker reveal"{E("estate_kicker")}>{COPY["estate_kicker"]}</p>
+      <h2 class="reveal"{E("estate_h2")}>{COPY["estate_h2"]}</h2>
+      <p class="lede reveal"{E("estate_p1")}>{COPY["estate_p1"]}</p>
+      <p class="lede reveal"{E("estate_p2")}>{COPY["estate_p2"]}</p>
       <p class="estate-cap reveal">Heritage, its forecourt and the pool, from above, after dark.</p>
     </div>
   </section>
@@ -239,9 +242,9 @@ MAIN = f'''<main id="top">
   <!-- Amenities -->
   <section class="amenities" id="amenities">
     <div class="amenities-text reveal">
-      <p class="kicker">{COPY["amen_kicker"]}</p>
-      <h2>{COPY["amen_h2"]}</h2>
-      <ul class="amen">{"".join(f"<li>{a}</li>" for a in AMENITIES)}</ul>
+      <p class="kicker"{E("amen_kicker")}>{COPY["amen_kicker"]}</p>
+      <h2{E("amen_h2")}>{COPY["amen_h2"]}</h2>
+      <ul class="amen">{"".join(f"<li{E(f'amenities.{i}')}>{a}</li>" for i, a in enumerate(AMENITIES))}</ul>
       <p class="note">No air conditioning. No pets. Check-in from 12 pm, check-out by 10 am.</p>
     </div>
     <figure class="frame amenities-photo reveal" data-parallax-inner=".1">{img("pool-day", "The swimming pool with Heritage's tiled roofs and palms behind", "(min-width: 900px) 44vw, 100vw", cls="frame-img")}</figure>
@@ -251,7 +254,7 @@ MAIN = f'''<main id="top">
        data/reviews.json (js/reviews.js fills it); a review shows once its text is in that file -->
   <section class="reviews" id="reviews" aria-label="What guests say" hidden>
     <div class="reviews-head reveal">
-      <p class="kicker">{COPY["reviews_kicker"]}</p>
+      <p class="kicker"{E("reviews_kicker")}>{COPY["reviews_kicker"]}</p>
       <p class="reviews-num"><b></b><span aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span></p>
       <p class="reviews-count"></p>
       <a class="link reviews-link" target="_blank" rel="noopener">Read the reviews on Google</a>
@@ -264,9 +267,9 @@ MAIN = f'''<main id="top">
   <!-- Around Wayanad: the compass stays in view while the list scrolls; numbers on it match the list -->
   <section class="around" id="around">
     <div class="around-head reveal">
-      <p class="kicker">{COPY["around_kicker"]}</p>
-      <h2>{COPY["around_h2"]}</h2>
-      <p class="lede">{COPY["around_lede"]}</p>
+      <p class="kicker"{E("around_kicker")}>{COPY["around_kicker"]}</p>
+      <h2{E("around_h2")}>{COPY["around_h2"]}</h2>
+      <p class="lede"{E("around_lede")}>{COPY["around_lede"]}</p>
     </div>
     <div class="around-map reveal">
       {compass()}
@@ -288,9 +291,9 @@ MAIN = f'''<main id="top">
     <div class="contact-bg" data-parallax-bg=".25">{img("estate-palms", "", "60vw")}</div>
     <div class="contact-in">
       <div class="contact-text reveal">
-        <p class="kicker">{COPY["contact_kicker"]}</p>
+        <p class="kicker"{E("contact_kicker")}>{COPY["contact_kicker"]}</p>
         <h2>Where every morning<br>is a fresh brew</h2>
-        <p class="lede">{COPY["contact_lede"]}</p>
+        <p class="lede"{E("contact_lede")}>{COPY["contact_lede"]}</p>
       </div>
       <div class="reach-wrap reveal">
         <ul class="reach">
@@ -352,13 +355,13 @@ def ld(graph):
 
 def stay():
     home = PLACES["home"]
-    return [{"@type": "WebSite", "@id": SITE_URL + "#site", "url": SITE_URL, "name": "Caffeine Villas", "inLanguage": "en-IN", "publisher": {"@id": STAY_ID}},
-            {"@type": "LodgingBusiness", "@id": STAY_ID, "name": "Caffeine Villas", "description": plain(COPY["meta_desc"]), "url": SITE_URL,
+    return [{"@type": "WebSite", "@id": SITE_URL + "#site", "url": SITE_URL, "name": "Caffeine Villas", "alternateName": "Caffeine Villa", "inLanguage": "en-IN", "publisher": {"@id": STAY_ID}},
+            {"@type": "LodgingBusiness", "@id": STAY_ID, "name": "Caffeine Villas", "alternateName": "Caffeine Villa", "slogan": "Where every morning is a fresh brew", "description": plain(COPY["meta_desc"]), "url": SITE_URL,
              "image": [SITE_URL + "assets/share.jpg"] + [photo_url(h["photo"]) for h in HOMES], "logo": SITE_URL + "assets/icons/icon-512.png",
              "telephone": "+919108121723", "email": MAIL,
-             "address": {"@type": "PostalAddress", "streetAddress": "Caffeine Villa Road, Varadoor", "addressLocality": "Kaniyambetta",
+             "address": {"@type": "PostalAddress", "streetAddress": "Caffeine Villa Road, Varadoor", "addressLocality": "Kaniyambetta, Wayanad",
                          "addressRegion": "Kerala", "postalCode": "673591", "addressCountry": "IN"},
-             "geo": {"@type": "GeoCoordinates", "latitude": home["lat"], "longitude": home["lon"]}, "hasMap": MAPS,
+             "geo": {"@type": "GeoCoordinates", "latitude": home["lat"], "longitude": home["lon"]}, "hasMap": MAPS, "containedInPlace": {"@type": "AdministrativeArea", "name": "Wayanad, Kerala"},
              "sameAs": [f"https://www.instagram.com/{INSTA}/"], "foundingDate": "2019", "checkinTime": "12:00", "checkoutTime": "10:00",
              "petsAllowed": False, "numberOfRooms": sum(int(h["facts"][0][0]) for h in HOMES),
              "amenityFeature": [{"@type": "LocationFeatureSpecification", "name": f, "value": True} for f in FEATURES],
@@ -379,8 +382,8 @@ def head(s):
             (r'<script type="application/ld\+json">.*?</script>', ld(stay())),
             (r'<link rel="preload" as="image" href="img/opening/day\.webp" type="image/webp"[^>]*>',
              '<link rel="preload" as="image" href="img/opening/day.webp" type="image/webp" fetchpriority="high">'),
-            (r'(<div class="welcome" id="welcome">\s*<p class="kicker">).*?(</p>)', lambda m: m.group(1) + COPY["welcome_kicker"] + m.group(2)),
-            (r'(<p class="welcome-line">).*?(</p>)', lambda m: m.group(1) + COPY["welcome_line"] + m.group(2)))
+            (r'(<div class="welcome" id="welcome">\s*)<p class="kicker"[^>]*>.*?</p>', lambda m: f'{m.group(1)}<p class="kicker"{E("welcome_kicker")}>{COPY["welcome_kicker"]}</p>'),
+            (r'<p class="welcome-line"[^>]*>.*?</p>', lambda m: f'<p class="welcome-line"{E("welcome_line")}>{COPY["welcome_line"]}</p>'))
     for pat, new in subs:
         s, n = re.subn(pat, new if callable(new) else (lambda m, new=new: new), s, count=1, flags=re.S)
         assert n == 1, pat
