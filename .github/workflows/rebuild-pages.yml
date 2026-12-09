@@ -1,0 +1,30 @@
+# Rebuilds the main page on a branch the site admin opened, so its pull request carries the finished page.
+#
+# The admin changes only tools/copy.json; index.html is generated from it by tools/build_content.py. This runs that
+# script on the admin's branch and commits the new page there. Merging the pull request then publishes both.
+#
+# Goes in the repository at .github/workflows/rebuild-pages.yml. This copy is for the trial repository
+# (es-d3v/es-d3v.github.io): its pages point at its own address and are marked noindex, so the last build step
+# points them there again. For caffeinevilla/caffeinevilla.github.io leave out the "Point the page at..." step.
+name: Rebuild pages
+on:
+  push:
+    branches: ['cms/**']
+    paths: ['tools/copy.json']
+permissions:
+  contents: write
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build index.html from tools/copy.json
+        run: python3 tools/build_content.py
+      - name: Point the page at the trial address
+        run: python3 tools/build_publish.py --trial --url https://es-d3v.github.io/ --repo es-d3v/es-d3v.github.io@master --pages index.html
+      - name: Commit the page if it changed
+        run: |
+          git config user.name "rebuild-pages"
+          git config user.email "actions@users.noreply.github.com"
+          git add index.html
+          git diff --cached --quiet || (git commit -m "Rebuild index.html from tools/copy.json" && git push)
