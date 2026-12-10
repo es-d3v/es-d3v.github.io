@@ -84,7 +84,7 @@ const fill = beanFill(svg), beans = fill.beans;
 const GOLD_MARK = token('--gold-mark', '#b0862a'), GOLD_LIGHT = token('--gold-light', '#e7d39a');
 const C_GOLD = rgb(token('--gold', '#bb9d4f')), C_LIGHT = rgb(GOLD_LIGHT), C_WHITE = [255, 255, 255];
 const HALO = '0 0 5px var(--green), 0 0 5px var(--green), 0 0 10px var(--green), 0 0 16px var(--green)';
-const PLAY_S = 6.2;                                // seconds the opening takes
+const PLAY_S = 5.0;                                // seconds the opening takes
 const RUSH_S = .6;                                 // seconds it takes to finish once the page is scrolled
 const STEAM_S = 1.0;                               // seconds of smoke between the full house and the opening
 const STEAM_TOP = 92, STEAM_BOTTOM = 396;          // vertical span of the steam in the logo, viewBox units
@@ -323,7 +323,7 @@ function layoutLines() {
       D.ax[n] = e[0]; D.ay[n] = e[1]; D.bx[n] = e[2]; D.by[n] = e[3];
       D.a0[n] = Math.atan2(end[1] - from[1], end[0] - from[0]); D.sh[n] = Math.hypot(end[0] - from[0], end[1] - from[1]) / 2;
       D.a1[n] = Math.atan2(e[3] - e[1], e[2] - e[0]); D.th[n] = Math.hypot(e[2] - e[0], e[3] - e[1]) / 2;
-      D.t0[n] = b.tb + r1 * .03; D.dur[n] = .64 + r2 * .08 - D.t0[n]; D.wob[n] = rnd(n, 7);   // they all land between .64 and .72
+      D.t0[n] = b.tb + r1 * .03; D.dur[n] = .48 + r2 * .08 - D.t0[n]; D.wob[n] = rnd(n, 7);   // they all land between .48 and .56
       from = end;
     }
   }
@@ -383,30 +383,29 @@ function steamFrame(tau, time) {
 // It is the old opening run backwards: there, the drawing's long line wrapped into the logo's outline and the other
 // lines broke into dashes that gathered into beans. Every phase is a pure function of o; the clock itself is linear.
 //   0 - .08    the steam drifts up and goes
-//   .04 - .32  the stretch: the floor splits and the lower walls unroll into two ground lines, thinning as they go;
+//   .04 - .28  the stretch: the floor splits and the lower walls unroll into two ground lines, thinning as they go;
 //              the name steps down (.04 - .18) to stay under them
 //   .08 - .26  the beans break into dashes, roof first; each dash bursts away from its bean and then drifts
-//   .32 - .38  held: the roof, the eaves' notches and the chimney in place, the ground lines out to the sides of the
-//              screen, the dashes adrift across the frame
-//   .34 - .44  the chimney slides down and goes
-//   .38 - .66  the pull: the ground lines rise into the wings' roofline, the roof narrows into the pavilion's gable,
+//   (no hold: the pull starts while the stretch is still running, so the line moves straight on to the photo)
+//   .22 - .32  the chimney slides down and goes
+//   .20 - .50  the pull: the ground lines rise into the wings' roofline, the roof narrows into the pavilion's gable,
 //              and the whole line thins
-//   .64 - .72  the dashes land on the drawing                   .86 - .98   the roofline and the drawing fade
-//   .66 - .76  the drawing's lines are inked in over them       .52 - .88   the title glides to its place on the photo
-//   .70 - .78  the dashes fade under the ink                    .88 - 1     the header's logo and WhatsApp button
-//   .74 - .90  the day photo comes up under the lines                       fade in, and the tagline
+//   .48 - .56  the dashes land on the drawing                   .72 - .86   the roofline and the drawing fade
+//   .50 - .60  the drawing's lines are inked in over them       .40 - .76   the title glides to its place on the photo
+//   .54 - .62  the dashes fade under the ink                    .76 - .92   the header's logo and WhatsApp button
+//   .58 - .76  the day photo comes up under the lines                       fade in, and the tagline
 const WSTEPS = 12;                                 // how many widths the thinning outline is drawn in
 const DROP = .18;                                  // the stretch: how far below the logo's floor the ground lines lie, in logo widths
 const LEAD = .12;                                  // the pull: how far ahead of the roof peak the far ends start
 const mixAngle = (a, b, t) => { let d = b - a; d -= Math.PI * Math.round(d / Math.PI); return a + d * t; };   // lines have no direction
 function drawPlay() {
   clearCanvas();
-  const { line, H, D, thin } = G, fade = 1 - smooth(.86, .98, o);
+  const { line, H, D, thin } = G, fade = 1 - smooth(.72, .86, o);
   ctx.strokeStyle = GOLD_MARK; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
   // the long line: the logo's own outline until .04 (the SVG draws that), then this
   if (o >= .04 && fade > 0) {
-    const u1 = clamp((o - .04) / .28), u2 = clamp((o - .38) / .28), thick = 43 * k;
+    const u1 = clamp((o - .04) / .24), u2 = clamp((o - .20) / .30), thick = 43 * k;
     ctx.globalAlpha = fade;
     if (!G.hx) { G.hx = new Float32Array(2 * H); G.hy = new Float32Array(2 * H); G.hb = new Uint8Array(2 * H); }
     const { hx, hy, hb } = G;
@@ -436,11 +435,11 @@ function drawPlay() {
     }
   }
   // the rest of the drawing, inked in over the dashes that have landed on it
-  const inked = smooth(.66, .76, o) * fade;
+  const inked = smooth(.50, .60, o) * fade;
   if (inked > 0) { ctx.globalAlpha = inked; ctx.lineWidth = thin; ctx.stroke(G.ink); }
 
   // the dashes: one path for all of them
-  const da = 1 - smooth(.70, .78, o);
+  const da = 1 - smooth(.54, .62, o);
   if (o > .08 && da > 0) {
     ctx.globalAlpha = da; ctx.lineWidth = thin; ctx.beginPath();
     for (let i = 0; i < D.n; i++) {
@@ -463,11 +462,11 @@ function drawPlay() {
 }
 // The logo's own parts leaving, as o runs.
 function logoPlay() {
-  logo.style.opacity = o >= .74 ? 0 : 1;
+  logo.style.opacity = o >= .58 ? 0 : 1;
   const st = smooth(0, .08, o);
   steamFade.setAttribute('y1', -100); steamFade.setAttribute('y2', -40);  // the steam whole
   steam.style.opacity = 1 - st; steam.style.transform = `translateY(${-40 * st}px)`;
-  const ch = smooth(.34, .44, o);                    // the chimney stays through the stretch
+  const ch = smooth(.22, .32, o);                    // the chimney stays through the stretch
   chimney.style.opacity = 1 - ch; chimney.style.transform = `translateY(${46 * ch}px)`;
   outline.style.opacity = o < .04 ? 1 : 0;
   for (const b of beans) {                           // (a bean is written only when it changes: most frames, none does)
@@ -485,13 +484,13 @@ function logoLoaderPose() {
 
 // Everything on the stage that is not the logo or the canvas, from o and s. Pure: call it whenever either changes.
 function paint() {
-  const up = smooth(.74, .90, o), out = 1 - smooth(.35, .75, s);
+  const up = smooth(.58, .76, o), out = 1 - smooth(.35, .75, s);
   card.style.opacity = Math.max(.001, up) * out;       // never quite 0: the photo is drawn once, early, not in the middle of the play
   card.style.transform = `scale(${(lerp(1.04, 1, up) * (1 + .06 * s)).toFixed(4)})`;
   card.style.setProperty('--shade', up);
 
   // the title: from under the logo (pose A, small and gold) to its place on the photo (pose B); it leaves with the photo
-  const g = easeInOut(clamp((o - .52) / .36));
+  const g = easeInOut(clamp((o - .40) / .36));
   const step = T.drop * easeInOut(clamp((o - .04) / .14));      // it steps down ahead of the ground lines as the outline stretches
   title.style.transform = `translateY(${(lerp(T.dy + step, 0, g) - 40 * s).toFixed(1)}px) scale(${lerp(T.sA, 1, g).toFixed(4)})`;
   title.style.opacity = out;
@@ -500,10 +499,10 @@ function paint() {
   // while it is gold on the green stage, a green halo keeps it clear of the gold lines that pass behind it
   title.style.textShadow = up > 0 ? '' : HALO; h1.style.textShadow = up > 0 ? '' : 'inherit';
   estd.style.transform = `scale(${lerp(T.cs, 1, g).toFixed(4)})`;
-  tagline.style.opacity = smooth(.88, 1, o);
+  tagline.style.opacity = smooth(.76, .92, o);
 
   // the header: its logo and the WhatsApp button come in at the end of the opening; the bar and the name with the scroll
-  header.style.opacity = state === 'hero' ? '' : smooth(.88, 1, o);
+  header.style.opacity = state === 'hero' ? '' : smooth(.76, .92, o);
   const bar = reduced ? 1 : smooth(.3, .7, s);
   header.style.setProperty('--hdr', bar);
   wordmark.style.opacity = bar;
@@ -653,23 +652,13 @@ addEventListener('scroll', () => {
 }, { passive: true });
 
 // ---------- day and night ----------
-// nv runs 0 (day) .. 1 (night), 1.2 s for the whole run. Day to night is the lamps coming on: pools of the night
-// photo open round the six lamps while the day dims (nv < .35), then spread over the whole photo. They cover it by
-// nv = nvCover (about .68); the rest of the run changes nothing that shows. Night to day is the same frames in reverse
-// order at the same rate, started at nvCover so nothing waits: the night closes in to pools round the lamps, the
-// pools shrink away and the day brightens. A switch in the middle of either turns back from where it is.
+// nv runs 0 (day) .. 1 (night), 1.2 s for the whole run: the night photo simply fades in over the day one, and out
+// again for night to day. A switch in the middle of either turns back from where it is.
 // With reduced motion (and for ?night=1) nv only ever is 0 or 1, and the stylesheet cross-fades the photo.
 let nightRaf = 0, nightLast = 0;
 function paintNight() {
-  if (nv <= 0 || nv >= 1) {
-    card.classList.remove('lamps'); day.style.filter = '';
-    night.style.opacity = nv <= 0 ? 0 : 1;
-    return;
-  }
-  const a = clamp(nv / .35);
-  card.classList.add('lamps'); night.style.opacity = 1;
-  card.style.setProperty('--lamp', (nv < .35 ? lampPool * easeOut(a) : lerp(lampPool, lampMax, easeInOut((nv - .35) / .65))).toFixed(1) + 'px');
-  day.style.filter = `brightness(${lerp(1, .6, a).toFixed(3)})`;
+  // a plain, even cross-fade from one photo to the other, the same both ways
+  night.style.opacity = nv <= 0 ? 0 : nv >= 1 ? 1 : easeInOut(nv).toFixed(4);
 }
 function nightTick(now) {
   const dt = (now - nightLast) / 1000; nightLast = now;
@@ -694,7 +683,6 @@ function setNight(to, instant = false) {
     if (spot) spot.sync();
     return;
   }
-  if (!to && nv >= 1) nv = nvCover;                // from full night: start at the last frame that differs from it
   if (!nightRaf) { nightLast = performance.now(); nightRaf = requestAnimationFrame(nightTick); }
 }
 const canSwitch = () => state === 'hero' && s < .15 && nightReady;
