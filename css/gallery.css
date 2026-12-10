@@ -1,11 +1,26 @@
 /* A home's full photo gallery (js/gallery.js): a button under the top photos opens every photo in the home's folders,
    category by category, and each opens full-screen. */
 html.gal-on { overflow: hidden; }
-.gal-open-wrap { text-align: center; padding: 0 var(--gutter); margin-top: clamp(26px, 4vw, 48px); }
-.gal-open { font: inherit; font-size: .84rem; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; color: var(--green); background: none; border: 1px solid var(--gold-dim);
-  padding: 15px 28px; border-radius: 999px; transition: background .3s var(--ease), color .3s var(--ease); }
-.gal-open:hover, .gal-open:focus-visible { background: var(--green); color: var(--gold-light); border-color: var(--green); }
-.gal-n { opacity: .75; }
+
+/* the photos on a home's page, right under its words: a heading with a gallery button, the row, a larger button */
+.tour-photos { margin-top: clamp(44px, 6vw, 90px); }
+.photos-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 0 var(--gutter); }   /* lined up with the row's edges */
+.photos-head h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.15rem; letter-spacing: .2em; text-transform: uppercase; color: var(--gold-dim); margin: 0; }
+.tour-photos .strip-wrap { margin-top: 18px; }
+.gal-open { display: inline-flex; align-items: center; justify-content: center; gap: .7em; font: inherit; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; border-radius: 999px;
+  transition: background .3s var(--ease), color .3s var(--ease), border-color .3s var(--ease), box-shadow .3s var(--ease); }
+.gal-open[hidden] { display: none; }
+.gal-open svg { flex: none; width: 1.5em; height: 1.5em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.gal-n { opacity: .75; letter-spacing: .08em; }
+/* above the row: the same button, smaller */
+.gal-open-top { font-size: .74rem; color: var(--gold-light); background: var(--green); border: 1px solid var(--gold); padding: 11px 18px; }
+.gal-open-top:hover, .gal-open-top:focus-visible { background: var(--gold); color: var(--green); }
+.gal-open-top .gal-n { display: none; }
+/* under the row: the main one, solid green with gold letters, wide on a phone */
+.gal-open-wrap { text-align: center; padding: 0 var(--gutter); margin-top: clamp(26px, 4vw, 44px); }
+.gal-open-main { font-size: .86rem; color: var(--gold-light); background: var(--green); border: 1px solid var(--gold); padding: 17px 34px; box-shadow: 0 10px 26px rgba(3, 34, 10, .22); }
+.gal-open-main:hover, .gal-open-main:focus-visible { background: var(--gold); color: var(--green); border-color: var(--gold); }
+@media (max-width: 600px) { .gal-open-main { width: 100%; max-width: 420px; padding: 17px 20px; } }
 
 .gal { position: fixed; inset: 0; z-index: 60; background: var(--green); color: #fff; overflow-y: auto; overscroll-behavior: contain; animation: gal-in .35s var(--ease) both; }
 .gal[hidden] { display: none; }

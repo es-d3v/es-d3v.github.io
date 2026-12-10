@@ -94,7 +94,7 @@ body.cv-skip .card, body.cv-skip .title { animation: cv-in .3s var(--ease); }
 @keyframes hint { 0% { transform: scaleY(0); } 60% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
 
 /* ---------- day and night ---------- */
-.opened .stage:not(.away) { cursor: pointer; }      /* a click on the photo switches day and night, at the top of the page */
+.opened .stage:not(.away) { cursor: pointer; }      /* a click or a tap on the photo and the title switches day and night, at the top of the page */
 .sky { position: absolute; right: var(--gutter); bottom: 3.5vh; width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center;
   background: rgba(3,34,10,.55); border: 1px solid var(--gold); color: var(--gold-light); cursor: pointer; opacity: var(--top, 1);
   -webkit-tap-highlight-color: transparent; }
@@ -114,22 +114,11 @@ body.cv-skip .card, body.cv-skip .title { animation: cv-in .3s var(--ease); }
 .sky-hints { position: absolute; right: calc(var(--gutter) + 58px); bottom: calc(3.5vh + 7px); margin: 0; font-size: .68rem; line-height: 16px; letter-spacing: .22em; text-transform: uppercase; color: #fff;
   background: rgba(3,34,10,.55); padding: 9px 14px; border-radius: 999px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .35s var(--ease); }
 .sky-hints.show { opacity: var(--top, 1); }
-/* one hint at a time: "click" for a mouse, "hold" for a finger; "night" by day, "day" by night */
+/* one hint at a time: "click" for a mouse, "tap" for a finger (.by-touch, set by js/main.js from the pointer in use);
+   "night" by day, "day" by night. (The finger's two are still keyed "hold", from when it was a press and hold.) */
 .sky-h { display: none; }
-@media (hover: hover) and (pointer: fine) {
-  .stage:not(.is-night) .sky-h[data-k="night-click"], .stage.is-night .sky-h[data-k="day-click"] { display: inline; }
-}
-@media not all and (hover: hover) and (pointer: fine) {
-  .stage:not(.is-night) .sky-h[data-k="night-hold"], .stage.is-night .sky-h[data-k="day-hold"] { display: inline; }
-}
-
-/* the ring that fills under a finger held on the photo (placed by js/main.js) */
-.hold-ring { position: absolute; left: 0; top: 0; width: 72px; height: 72px; margin: -36px 0 0 -36px; pointer-events: none; opacity: 0; transition: opacity .15s linear; transform: rotate(-90deg); }
-.hold-ring circle { fill: none; stroke: var(--gold-light); stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; }
-.hold-ring.on { opacity: 1; }
-.hold-ring.on circle { animation: hold-fill .33s linear forwards; }
-@keyframes hold-fill { to { stroke-dashoffset: 0; } }
-
+.stage:not(.by-touch):not(.is-night) .sky-h[data-k="night-click"], .stage:not(.by-touch).is-night .sky-h[data-k="day-click"],
+.stage.by-touch:not(.is-night) .sky-h[data-k="night-hold"], .stage.by-touch.is-night .sky-h[data-k="day-hold"] { display: inline; }
 /* Before the hero stands (loader, opening) none of this shows. */
 body:not(.opened) .welcome, body:not(.opened) .hint, body:not(.opened) .sky, body:not(.opened) .sky-hints { opacity: 0; pointer-events: none; }
 .opened .sky, .opened .hint { animation: cv-in .6s var(--ease); }

@@ -5,8 +5,10 @@
 // A photo added to or removed from a folder in the repository shows up here with no change to any page: the list of
 // files is read from GitHub when the site is live (the repository is named in <meta name="gallery-source">), with
 // gallery/index.json as the saved list to show at once and to fall back on. A photo's file name is its caption.
-const root = document.getElementById('gallery'), opener = document.querySelector('.gal-open');
-if (root && opener) {
+// It opens from any .gal-open button on the page (a home page has one above its photos and a larger one below them).
+const root = document.getElementById('gallery'), openers = [...document.querySelectorAll('.gal-open')];
+if (root && openers.length) {
+  let opener = openers[0];                           // the button that last opened it, which gets the focus back
   const home = root.dataset.home, MAX = 100;
   const CATS = [['exterior', 'Exterior'], ['living', 'Living spaces'], ['bedrooms', 'Bedrooms'], ['bathrooms', 'Bathrooms'], ['dining', 'Kitchen and dining'], ['outdoors', 'Outdoors'], ['pool', 'Pool']];
   const order = c => { const i = CATS.findIndex(x => x[0] === c); return i < 0 ? CATS.length : i; };          // a folder not in the list goes last
@@ -49,8 +51,7 @@ if (root && opener) {
     const next = parse(paths), s = next.map(x => x.key + x.thumb).join('|');
     if (s === sig) return;
     sig = s; items = next;
-    opener.querySelector('.gal-n').textContent = items.length ? ` · ${items.length} photos` : '';
-    opener.hidden = !items.length;
+    for (const b of openers) { b.querySelector('.gal-n').textContent = items.length ? ` · ${items.length} photos` : ''; b.hidden = !items.length; }
     if (built) render();
   }
   saved().then(take).catch(() => {}).then(() => live()).then(take).catch(() => {});
@@ -133,7 +134,7 @@ if (root && opener) {
     if (window.__film) window.__film.sync();
     opener.focus();
   }
-  opener.addEventListener('click', () => { history.pushState({ gallery: true }, '', '#gallery'); open(); });
+  for (const b of openers) b.addEventListener('click', () => { opener = b; history.pushState({ gallery: true }, '', '#gallery'); open(); });
   addEventListener('popstate', () => { if (location.hash === '#gallery') open(); else if (isOpen()) close(); });
   addEventListener('keydown', e => {
     if (!isOpen()) return;

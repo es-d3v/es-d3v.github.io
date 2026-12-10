@@ -8,7 +8,7 @@
 //                            dashes adrift over the whole frame. The line then rises onto the roofline of the house in
 //                            the photo, the dashes land as the rest of the drawing, and the day photo comes up under
 //                            the lines. A scroll never waits for it: it finishes in 0.6 s.
-//   hero      body.opened    The day photo with the name. A click (mouse), a press and hold (touch) or the #sky
+//   hero      body.opened    The day photo with the name. A click (mouse), a tap (touch) or the #sky
 //                            button switches between day and night. With a mouse, the other photo shows through a
 //                            soft blob that follows the pointer (js/spotlight.js). Scrolling on fades the photo and
 //                            the name out and brings the welcome lines up. This state stays for good.
@@ -71,7 +71,7 @@ const body = document.body, opening = $('#opening'), stage = $('#stage'), card =
 const day = $('#ph-day'), night = $('#ph-night'), welcome = $('#welcome');
 const title = $('#title'), h1 = $('h1', title), estd = $('.estd', title), tagline = $('.tagline', title);
 const header = $('#header'), wordmark = $('#wordmark'), slot = $('#logo-slot');
-const sky = $('#sky'), hints = $('#sky-hints'), ring = $('#hold-ring');
+const sky = $('#sky'), hints = $('#sky-hints');
 const logo = $('#logo'), canvas = $('#lines'), ctx = canvas.getContext('2d');
 
 logo.innerHTML = LOGO_SVG;
@@ -690,33 +690,43 @@ function setNight(to, instant = false) {
 }
 const canSwitch = () => state === 'hero' && s < .15 && nightReady;
 
-// A click on the photo (mouse), a press and hold of 450 ms (touch and pen), or the button (keyboard, and anyone).
-let lastPointer = 'mouse', hold = null;
+// A click (mouse), a tap (touch and pen), or the button (keyboard, and anyone).
+// Where: the photo and the title under it, with a little room below. That is the stage from its top edge down to
+// TAP_PAD px under the tagline (or under the photo, if that ends lower), measured when the press ends. In landscape
+// the photo fills the stage, so it is the whole stage; in portrait it stops under the title, clear of what lies below.
+// A tap: down and up within TAP_MS, without moving more than TAP_MOVE px, not on a link or a button. A swipe is not
+// a tap: the browser takes the pointer away as it starts to scroll (pointercancel). Nothing here stops a scroll.
+const TAP_PAD = 40, TAP_MS = 500, TAP_MOVE = 10;
+let lastPointer = 'mouse', tap = null;
 const onControl = e => e.target instanceof Element && e.target.closest('a, button');
-function endHold() {
-  if (!hold) return;
-  clearTimeout(hold.show); clearTimeout(hold.fire); ring.classList.remove('on');
-  hold = null;
+function inZone(e) {
+  const r = stage.getBoundingClientRect();
+  const bottom = Math.min(r.bottom, Math.max(card.getBoundingClientRect().bottom, title.getBoundingClientRect().bottom) + TAP_PAD);
+  return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= bottom;
 }
+// which hint shows ("click" or "tap") follows the pointer last used
+const byTouch = on => stage.classList.toggle('by-touch', on);
+byTouch(params.has('touch') || !matchMedia('(hover: hover) and (pointer: fine)').matches);
 stage.addEventListener('pointerdown', e => {
   lastPointer = e.pointerType || 'mouse';
-  if (lastPointer === 'mouse' || !canSwitch() || onControl(e)) return;
-  endHold();
-  const r = stage.getBoundingClientRect(), x = e.clientX, y = e.clientY;
-  hold = {
-    id: e.pointerId, x, y,
-    show: setTimeout(() => { ring.style.transform = `translate(${x - r.left}px, ${y - r.top}px) rotate(-90deg)`; ring.classList.add('on'); }, 120),
-    fire: setTimeout(() => { endHold(); if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(12); setNight(!nightOn); }, 450),
-  };
-});
-stage.addEventListener('pointermove', e => { if (hold && e.pointerId === hold.id && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) endHold(); });
-for (const type of ['pointerup', 'pointercancel', 'pointerleave']) stage.addEventListener(type, endHold);
-addEventListener('scroll', endHold, { passive: true });
+  byTouch(lastPointer !== 'mouse');
+  tap = lastPointer === 'mouse' || !e.isPrimary || !canSwitch() || onControl(e) ? null : { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp };
+}, { passive: true });
+stage.addEventListener('pointermove', e => {
+  if (tap && e.pointerId === tap.id && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > TAP_MOVE) tap = null;
+}, { passive: true });
+for (const type of ['pointercancel', 'pointerleave']) stage.addEventListener(type, () => { tap = null; }, { passive: true });
+addEventListener('scroll', () => { tap = null; }, { passive: true });
+stage.addEventListener('pointerup', e => {
+  const t = tap; tap = null;
+  if (!t || e.pointerId !== t.id || e.timeStamp - t.t >= TAP_MS || Math.hypot(e.clientX - t.x, e.clientY - t.y) > TAP_MOVE) return;
+  if (onControl(e) || !canSwitch() || !inZone(e)) return;
+  setNight(!nightOn);
+}, { passive: true });
 stage.addEventListener('click', e => {
-  if (onControl(e) || !canSwitch()) return;
-  if ((e.pointerType || lastPointer) === 'mouse') setNight(!nightOn);       // a tap does nothing: a finger holds
+  if (onControl(e) || !canSwitch() || !inZone(e)) return;
+  if ((e.pointerType || lastPointer) === 'mouse') setNight(!nightOn);       // a finger's tap has been dealt with above
 });
-stage.addEventListener('contextmenu', e => { if (lastPointer !== 'mouse') e.preventDefault(); });   // no long-press menu under a hold
 sky.addEventListener('click', () => { if (canSwitch()) setNight(!nightOn); });
 
 // The hint beside the button: shown shortly after the hero first stands, then again whenever the page has rested at

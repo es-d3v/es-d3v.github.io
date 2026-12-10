@@ -184,7 +184,16 @@
   .seg { font-size: .72rem; letter-spacing: .03em; }
 }
 
+/* ---------- the bottom nav on a home's page (js/tournav.js) ----------
+   Parked well below the window and hidden while it is down, so not even the middle button's top edge or the shadow
+   shows during the intro (the shared rule in content.css parks it only one and a half bars down). It is hidden once it
+   has slid away, and shown at once when it comes up. */
+.tour-page .dock { transform: translate(-50%, calc(100% + 80px + env(safe-area-inset-bottom))); visibility: hidden; transition: transform .7s var(--ease), visibility 0s linear .7s; }
+.tour-page .dock.on { transform: translate(-50%, 0); visibility: visible; transition: transform .7s var(--ease), visibility 0s; }
+html.rm .tour-page .dock { transition: none; }
+
 @media (prefers-reduced-motion: no-preference) { html:has(.tour-page) { scroll-behavior: smooth; } }
 @media (prefers-reduced-motion: reduce) {
   .ch.on, .film.held .points li, .film-shot.swap, .peek b, .film.ended .film-end { animation: none; }
+  .tour-page .dock, .tour-page .dock.on { transition: none; }
 }

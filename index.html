@@ -214,7 +214,7 @@
     .wordmark { opacity: 1; }
     .opening { height: 100vh; }
     .logo, .hint, .prop-lines { display: none; }
-    .sky, .sky-hints, .hold-ring, .home-ring { display: none; }
+    .sky, .sky-hints, .home-ring { display: none; }
     .reveal { opacity: 1; transform: none; }
     .prop-photo { opacity: 1; }
     .compass .ring { opacity: .8; transform: none; } .compass .spoke { stroke-dashoffset: 0; } .compass .pin-in { transform: none; }
@@ -257,7 +257,7 @@
       <p class="welcome-line" data-cms="copy:welcome_line">Coffee all round, and paddy fields where the estate ends.</p>
     </div>
 
-    <!-- Day and night. A click on the photo (mouse) or a press and hold (touch) does the same as this button. -->
+    <!-- Day and night. A click (mouse) or a tap (touch) on the photo or the title does the same as this button. -->
     <button type="button" class="sky" id="sky" aria-pressed="false" aria-label="Night view" aria-describedby="sky-hints" disabled>
       <svg class="sky-ic" viewBox="0 0 24 24" aria-hidden="true">
         <path class="sky-moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>
@@ -266,11 +266,10 @@
     </button>
     <p class="sky-hints" id="sky-hints">
       <span class="sky-h" data-k="night-click" data-cms="copy:hint_night_click">Click for night</span>
-      <span class="sky-h" data-k="night-hold" data-cms="copy:hint_night_hold">Press and hold for night</span>
+      <span class="sky-h" data-k="night-hold" data-cms="copy:hint_night_hold">Tap for night</span>
       <span class="sky-h" data-k="day-click" data-cms="copy:hint_day_click">Click for day</span>
-      <span class="sky-h" data-k="day-hold" data-cms="copy:hint_day_hold">Press and hold for day</span>
+      <span class="sky-h" data-k="day-hold" data-cms="copy:hint_day_hold">Tap for day</span>
     </p>
-    <svg class="hold-ring" id="hold-ring" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="32" pathLength="1"/></svg>
 
     <div class="hint" id="hint" aria-hidden="true"><span>Scroll</span><i></i></div>
   </div>

@@ -26,6 +26,9 @@ SITE = os.path.normpath(os.path.join(HERE, ".."))
 VIDEOS = os.path.normpath(os.path.join(SITE, "..", "videos"))
 CUTS = os.path.join(HERE, "tour-cuts.json")      # where each shot starts in each finished film, and the film's length
 BITRATE = 1700000          # keeps a 40 s film under 9 MB
+# the photo icon of the gallery buttons and of the nav's Gallery item
+GAL_ICON = ('<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/>'
+            '<path d="m3.500 15.500 4.500-4.500 4 4 3-3 5.500 5.500"/><circle cx="15.500" cy="9.500" r="1.300"/></svg>')
 
 # clips: the film, shot by shot, in order: (video, start s, end s, what is on screen). Times are seconds in the
 #        owner's video. Shots with a logo burnt in, presenters, split screens and end cards are left out.
@@ -264,18 +267,24 @@ def build(home, t):
       <ul class="facts">{facts}</ul>
       <p class="panel-copy"{E(home + "_text")}>{h["text"]}</p>
     </div>
+    <!-- the photos, right under the words: a row of the best ones, and the full gallery (every photo in the home's
+         folders, gallery/{home}/<category>/ and gallery/shared/<category>/, js/gallery.js) from a button above the row
+         and a larger one under it. Both stay hidden until the gallery has photos to show. -->
+    <div class="tour-photos">
+      <div class="photos-head reveal"><h3>Photos</h3><button type="button" class="gal-open gal-open-top" hidden>{GAL_ICON}<span>View full gallery</span><span class="gal-n"></span></button></div>
+      <div class="strip-wrap reveal">
+        <div class="strip" tabindex="0" aria-label="{name} photos. Swipe or use the arrow keys.">
+{cards}
+        </div>
+        <div class="strip-nav"><button type="button" class="strip-btn" data-dir="-1" aria-label="Previous photo">&#8592;</button><span class="strip-count" aria-hidden="true"></span><button type="button" class="strip-btn" data-dir="1" aria-label="Next photo">&#8594;</button></div>
+      </div>
+      <div class="gal-open-wrap reveal"><button type="button" class="gal-open gal-open-main" hidden>{GAL_ICON}<span>View full gallery</span><span class="gal-n"></span></button></div>
+    </div>
+    <!-- what comes with the home and what to know before booking, at the end -->
     <div class="tour-cols">
       <div class="reveal"><h3>Included</h3><ul class="amen"{LIST(home + ".included", "tours")}>{items(home + ".included", t["included"], "tours")}</ul></div>
       <div class="reveal"><h3>Good to know</h3><ul class="know"{LIST(home + ".know", "tours")}>{items(home + ".know", t["know"], "tours")}</ul></div>
     </div>
-    <div class="strip-wrap reveal">
-      <div class="strip" tabindex="0" aria-label="{name} photos. Swipe or use the arrow keys.">
-{cards}
-      </div>
-      <div class="strip-nav"><button type="button" class="strip-btn" data-dir="-1" aria-label="Previous photo">&#8592;</button><span class="strip-count" aria-hidden="true"></span><button type="button" class="strip-btn" data-dir="1" aria-label="Next photo">&#8594;</button></div>
-    </div>
-    <!-- every photo in the home's folders, gallery/{home}/<category>/ and gallery/shared/<category>/ (js/gallery.js) -->
-    <div class="gal-open-wrap reveal"><button type="button" class="gal-open" hidden>View full gallery<span class="gal-n"></span></button></div>
     <div class="tour-close reveal">
       <a class="tour-cta" href="{WHATSAPP}" rel="noopener">Ask about {name} on WhatsApp</a>
       <div class="tour-others"><span>The other homes</span>{others}<a class="link" href="./">The estate</a></div>
@@ -296,7 +305,7 @@ def build(home, t):
     <div class="dock-pick" id="dock-pick">{picks}</div>
     <a class="dock-homes" href="./#home-{home}" role="button" aria-expanded="false" aria-controls="dock-pick"><svg viewBox="0 0 24 24" aria-hidden="true">{ICON["homes"]}</svg><span>Homes</span></a>
   </div>
-  <button type="button" class="dock-i dock-gal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="m3.500 15.500 4.500-4.500 4 4 3-3 5.500 5.500"/><circle cx="15.500" cy="9.500" r="1.300"/></svg><span>Gallery</span></button>
+  <button type="button" class="dock-i dock-gal">{GAL_ICON}<span>Gallery</span></button>
 </nav>
 
 <div class="gal" id="gallery" data-home="{home}" data-name="{name}" role="dialog" aria-modal="true" aria-label="{name} photo gallery" hidden></div>
