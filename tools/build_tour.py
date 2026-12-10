@@ -5,7 +5,10 @@ Steps per home: join the chosen shots into one phone-ready MP4 (tools/compose.ps
 poster frame, save sheets of the frames around every cut (to check the times), and write <home>.html.
 The page opens with the loader (js/loader.js) and the home's icon turning into its photo (js/properties.js); the film
 player is js/tour.js, the styles css/tour.css.
-Usage: python tools/build_tour.py [--encode] [home ...]   (from the site folder; --encode remakes the MP4s from ../videos)
+Usage: python tools/build_tour.py [--encode] [--text] [home ...]   (from the site folder)
+  --encode   remake the MP4s from ../videos
+  --text     only rewrite the pages from tools/tours.json and data/site.json, with the cut times saved by the last full
+             build in tools/tour-cuts.json: no video work, no OpenCV (the site admin's rebuild uses this)
 Run tools/build_content.py afterwards: the main page links to the pages that exist.
 """
 import io
@@ -14,18 +17,14 @@ import os
 import subprocess
 import sys
 
-import cv2
-import numpy as np
-from PIL import Image
-
-from build_content import HOME_ICON, HOMES, ICON, MAN, REPO, ROBOTS, SITE_URL, STAY_ID, img, ld, place, srcset
+from build_content import E, HOME_ICON, attr, HOMES, ICON, LIST, MAN, REPO, ROBOTS, SITE_URL, STAY_ID, WHATSAPP, img, items, ld, place, srcset, strip_cards
 
 from faststart import faststart
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.normpath(os.path.join(HERE, ".."))
 VIDEOS = os.path.normpath(os.path.join(SITE, "..", "videos"))
-WHATSAPP = "https://api.whatsapp.com/send?phone=919108121723"
+CUTS = os.path.join(HERE, "tour-cuts.json")      # where each shot starts in each finished film, and the film's length
 BITRATE = 1700000          # keeps a 40 s film under 9 MB
 
 # clips: the film, shot by shot, in order: (video, start s, end s, what is on screen). Times are seconds in the
@@ -64,6 +63,9 @@ def cuts(home, t):
     the joins, so the planned times drift. The real cut is the biggest change between two frames near each planned
     time, and its time is that frame's own timestamp. Also saves the poster and a sheet of the frame before and after
     every cut, to check by eye."""
+    import cv2
+    import numpy as np
+    from PIL import Image
     cap = cv2.VideoCapture(os.path.join(SITE, "assets", "video", home + ".mp4"))
     planned, total = times(t)
     pc, pat = t["poster"]
@@ -105,39 +107,45 @@ def cuts(home, t):
 def build(home, t):
     h = next(x for x in HOMES if x["id"] == home)
     name = h["name"]
-    if "--encode" in sys.argv or not os.path.exists(os.path.join(SITE, "assets", "video", home + ".mp4")):
-        encode(home, t)
-    starts, dur = cuts(home, t)
+    saved = json.load(io.open(CUTS, encoding="utf-8")) if os.path.exists(CUTS) else {}
+    if "--text" in sys.argv:
+        if home not in saved or len(saved[home]["starts"]) != len(t["clips"]):
+            sys.exit(f"{home}: no saved cut times for its {len(t['clips'])} shots in {CUTS}; run a full build first")
+        starts, dur = saved[home]["starts"], saved[home]["dur"]
+    else:
+        if "--encode" in sys.argv or not os.path.exists(os.path.join(SITE, "assets", "video", home + ".mp4")):
+            encode(home, t)
+        starts, dur = cuts(home, t)
+        saved[home] = {"starts": [round(s, 4) for s in starts], "dur": round(dur, 4)}
+        io.open(CUTS, "w", encoding="utf-8", newline="\n").write(json.dumps(saved, indent=1) + "\n")
+        starts, dur = saved[home]["starts"], saved[home]["dur"]
     parts, n = t["parts"], len(t["parts"])
     ends = [starts[p["clip"]] for p in parts[1:]] + [dur]
 
     chs, segs = [], []
     for i, p in enumerate(parts):
         m = MAN[p["photo"]]
-        chips = "".join(f"<li>{c}</li>" for c in p["chips"])
-        points = "".join(f"<li>{c}</li>" for c in p["points"])
+        at = "%s.parts.%d" % (home, i)
         photo = (f'<img class="ch-photo" src="img/photos/{p["photo"]}-800.webp" srcset="{srcset(p["photo"])}" sizes="(min-width: 900px) 38vw, 1px" '
                  f'width="{m["w"]}" height="{m["h"]}" alt="" loading="lazy" decoding="async">')
         # a part is entered just inside its first frame, so a jump to it never shows the last frame of the shot before
-        chs.append(f'''        <article class="ch" data-start="{starts[p["clip"]] + (.004 if p["clip"] else 0):.3f}" data-end="{ends[i]:.3f}" data-name="{p["name"]}">
-          <p class="ch-n">{i + 1:02d} / {n:02d} &#183; {p["name"]}</p>
-          <h2>{p["head"]}</h2>
-          <ul class="chips">{chips}</ul>
-          <ul class="points">{points}</ul>
+        chs.append(f'''        <article class="ch" data-start="{starts[p["clip"]] + (.004 if p["clip"] else 0):.3f}" data-end="{ends[i]:.3f}" data-name="{attr(p["name"])}">
+          <p class="ch-n">{i + 1:02d} / {n:02d} &#183; <span{E(at + ".name", "tours")}>{p["name"]}</span></p>
+          <h2{E(at + ".head", "tours")}>{p["head"]}</h2>
+          <ul class="chips"{LIST(at + ".chips", "tours")}>{items(at + ".chips", p["chips"], "tours")}</ul>
+          <ul class="points"{LIST(at + ".points", "tours")}>{items(at + ".points", p["points"], "tours")}</ul>
           {photo}
         </article>''')
-        segs.append(f'<button type="button" class="seg" aria-label="{p["name"]}"><i><b></b></i><span>{p["short"]}</span></button>')
+        segs.append(f'<button type="button" class="seg" aria-label="{attr(p["name"])}"><i><b></b></i><span{E(at + ".short", "tours")}>{p["short"]}</span></button>')
     shots = ";".join(f"{at:.3f}|{c[3]}" for at, c in zip(starts, t["clips"]))
     facts = "".join(f"<li><b>{v}</b><span>{k}</span></li>" for v, k in [h["facts"][2], h["facts"][0], (t["beds"], "beds"), h["facts"][1]])
-    cards = "\n".join(
-        f'        <figure class="snap{" tall" if MAN[k]["h"] > MAN[k]["w"] else ""}">{img(k, alt, "(min-width: 900px) min(51vw, 840px), 87vw")}<figcaption>{label}</figcaption></figure>'
-        for k, label, alt in h["shots"])
+    cards = strip_cards(h)
+    line = E(home + "_line")                     # the home's line under its name, from copy.json
     others = "".join(f'<a class="link" href="{o["id"]}.html">{o["name"]}</a>' if o["id"] in TOURS else f'<a class="link" href="./#home-{o["id"]}">{o["name"]}</a>'
                      for o in HOMES if o["id"] != home)
     pm = MAN[h["photo"]]
     picks = "".join(f'<a class="pick{" here" if o["id"] == home else ""}" href="{o["id"]}.html"{" aria-current=\"page\"" if o["id"] == home else ""}>'
                     f'<svg viewBox="0 0 100 100" aria-hidden="true">{HOME_ICON[o["id"]]}</svg><span>{o["name"]}</span></a>' for o in HOMES)
-    li = lambda xs: "".join(f"<li>{x}</li>" for x in xs)
     # what search engines and link previews read: the page's own title and description, and the home, its film and
     # its place in the site as structured data
     q = lambda v: v.replace("&", "&amp;").replace('"', "&quot;")
@@ -185,6 +193,7 @@ def build(home, t):
   <link rel="stylesheet" href="css/content.css">
   <link rel="stylesheet" href="css/tour.css">
   <link rel="stylesheet" href="css/gallery.css">
+  <link rel="stylesheet" href="css/scroll.css">
   <noscript><style>
     body.loading {{ overflow: auto; height: auto; }} body.loading::before, .logo, .film-intro, .film-bar, .film-acts, .film-big {{ display: none; }}
     .film .film-card {{ bottom: 70px; visibility: visible; }} .ch:first-child {{ display: block; }} .reveal {{ opacity: 1; transform: none; }}
@@ -223,7 +232,7 @@ def build(home, t):
     </div>
 
     <div class="film-end">
-      <p class="kicker">{h["line"]}</p>
+      <p class="kicker"{line}>{h["line"]}</p>
       <p class="film-end-name">{name}</p>
       <div class="film-end-acts">
         <a class="film-btn solid" href="#details">Rooms and details</a>
@@ -241,23 +250,23 @@ def build(home, t):
       <img class="prop-photo" src="img/photos/{h["photo"]}-800.webp" srcset="{srcset(h["photo"])}" sizes="100vw" width="{pm["w"]}" height="{pm["h"]}" alt="{h["photo_alt"]}" decoding="async" fetchpriority="high">
       <svg class="prop-lines" aria-hidden="true"></svg>
       <div class="prop-title">
-        <p class="kicker">{h["line"]}</p>
+        <p class="kicker"{line}>{h["line"]}</p>
         <div class="prop-name"><h1>{name}</h1><button type="button" class="prop-go film-start" aria-disabled="true"><i></i><span>Loading the tour</span></button></div>
       </div>
     </div>
   </section>
-  <a class="peek" href="#details"><span>{t["peek"]}</span><b aria-hidden="true">&#8595;</b></a>
+  <a class="peek" href="#details"><span{E(home + ".peek", "tours")}>{t["peek"]}</span><b aria-hidden="true">&#8595;</b></a>
 
   <section class="tour-end" id="details">
     <div class="tour-sum reveal">
-      <p class="kicker">{h["line"]}</p>
+      <p class="kicker"{line}>{h["line"]}</p>
       <h2>{name}</h2>
       <ul class="facts">{facts}</ul>
-      <p class="panel-copy">{h["text"]}</p>
+      <p class="panel-copy"{E(home + "_text")}>{h["text"]}</p>
     </div>
     <div class="tour-cols">
-      <div class="reveal"><h3>Included</h3><ul class="amen">{li(t["included"])}</ul></div>
-      <div class="reveal"><h3>Good to know</h3><ul class="know">{li(t["know"])}</ul></div>
+      <div class="reveal"><h3>Included</h3><ul class="amen"{LIST(home + ".included", "tours")}>{items(home + ".included", t["included"], "tours")}</ul></div>
+      <div class="reveal"><h3>Good to know</h3><ul class="know"{LIST(home + ".know", "tours")}>{items(home + ".know", t["know"], "tours")}</ul></div>
     </div>
     <div class="strip-wrap reveal">
       <div class="strip" tabindex="0" aria-label="{name} photos. Swipe or use the arrow keys.">
@@ -292,6 +301,7 @@ def build(home, t):
 
 <div class="gal" id="gallery" data-home="{home}" data-name="{name}" role="dialog" aria-modal="true" aria-label="{name} photo gallery" hidden></div>
 
+<script type="module" src="js/smooth.js"></script>
 <script type="module" src="js/loader.js"></script>
 <script type="module" src="js/properties.js"></script>
 <script type="module" src="js/tour.js"></script>

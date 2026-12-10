@@ -23,9 +23,9 @@ DOMAIN = "caffeinevilla.in"
 TEXT = {".html", ".css", ".js", ".webmanifest", ".svg"}
 # Not used by the pages, but they go along so that the repository alone is enough to change the site: the guide,
 # the generators with the words they print, and the two data files the generators read.
-SOURCE = ["README.md", "img/photos/manifest.json", "data/places.json", "tools/copy.json", "tools/tours.json", "tools/build_content.py",
-          "tools/build_tour.py", "tools/build_publish.py", "tools/faststart.py", "tools/compose.ps1", "tools/serve.py",
-          "tools/github-workflow-gallery-list.yml"]
+SOURCE = ["README.md", "img/photos/manifest.json", "data/places.json", "data/site.json", "data/reviews.json", "tools/copy.json", "tools/tours.json",
+          "tools/tour-cuts.json", "tools/build_content.py", "tools/build_tour.py", "tools/build_publish.py", "tools/faststart.py", "tools/compose.ps1",
+          "tools/serve.py", "tools/github-workflow-gallery-list.yml", "tools/apply_uploads.py", "tools/gallery_index.py"]
 
 NOT_FOUND = """<!doctype html>
 <html lang="en">
@@ -75,7 +75,7 @@ def refs(rel):
     base = os.path.dirname(rel)
     found = set()
     if ext == ".html":
-        found |= set(re.findall(r'(?:href|src|poster)="([^"#?]+)"', s))
+        found |= set(re.findall(r'(?:href|src|poster|data-src|data-fallback)="([^"#?]+)"', s))
         for ss in re.findall(r'srcset="([^"]+)"', s):
             found |= {c.strip().split(" ")[0] for c in ss.split(",")}
         found |= set(re.findall(r"url\(['\"]?([^'\")]+)['\"]?\)", s))

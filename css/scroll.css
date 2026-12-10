@@ -1,0 +1,16 @@
+/* Caffeine Villas — scrolling. Rules that go with js/smooth.js (the wheel smoothing) and keep long pages light.
+   Loaded by the main page and by the homes' pages, after content.css. */
+
+/* the sections far down the page are not drawn until they come near the screen; each keeps a guess at its height
+   until it has been drawn once, and its real height after that ("auto"), so the scrollbar and jumps stay steady
+   (the guesses are the measured heights at phone and desktop widths, roughly) */
+.around { content-visibility: auto; contain-intrinsic-size: auto 3200px; }
+.contact { content-visibility: auto; contain-intrinsic-size: auto 840px; }
+.foot { content-visibility: auto; contain-intrinsic-size: auto 540px; }
+
+/* a sideways swipe through a photo strip stays in the strip (no back gesture, no page bounce) */
+.strip { overscroll-behavior-x: contain; }
+
+/* reduced motion: every jump is instant, also the browser's own anchor jumps */
+html.rm { scroll-behavior: auto !important; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto !important; } }

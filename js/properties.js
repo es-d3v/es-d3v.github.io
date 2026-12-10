@@ -4,11 +4,20 @@
 //   Beans:    a stretched yin-yang whose dots are coffee beans, turning -> it stops, rounds, cracks and bursts into droplets
 //             that flow to the outline of the two blocks and the link, land as blobs and stretch out into its lines, details and all
 // Heritage and Crater: every line is a list of points; the icon's points travel to where the same feature sits in the photo.
-// Freeze one for checking with ?noloader=1&prop=crater:0.5 (name : progress 0..1).
-import { addLock } from './lock.js';
+// Two places use it:
+//   a home's own page: the film opens full screen on the icon turning into the photo, by the clock, once the loader has gone
+//                      (the "film" mode: everything below works as it always has)
+//   the main page:     three cards in one section (#homes), each card one link. A card rests on its icon. With a mouse,
+//                      hovering it (or keyboard focus) plays the change forward; on a touch screen it plays as the top of
+//                      its picture passes a line two thirds of the way down the screen, scrolling down. The forward run
+//                      always finishes; when the card is no longer asked for (the pointer has left, or the picture has gone
+//                      back down past the line) it rests a moment on the photo and runs the same frames back, twice as fast.
+//                      Cards move independently, and nothing runs while none does. A click or tap is a plain link.
+// Freeze one for checking with ?noloader=1&prop=crater:0.5 (name : progress 0..1); ?touch=1 makes the cards act as on a
+// touch screen.
 
 const params = new URLSearchParams(location.search);
-const reduced = params.has('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = params.has('rm') || document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -312,7 +321,7 @@ function burstLayout(it, sc, ox, oy, cx, cy, u) {
   // every line gets its own droplets: one per `step` of its length (at least one), the step raised until they fit in `most`
   let step = it.def.burst.step;
   const need = st => live.reduce((s, f) => s + f.parts.reduce((t, p) => t + Math.max(1, Math.round(p.len / st)), 0), 0);
-  while (need(step) > it.def.burst.most) step *= 1.1;
+  while (need(step) > it.most) step *= 1.1;
   const n = need(step);
   while (b.pool.length < n) {
     const drop = el('path', 'drop-a', b.drops), seg = el('path', 'bb-seg', b.lines);
@@ -470,54 +479,41 @@ const items = [...document.querySelectorAll('.prop')].map(section => {
     return { el: c, life: 1.4 + 1.6 * r(1), offset: r(2) * 3, side: (r(3) - .5) * 2, drift: (r(4) - .5) * 2, size: .6 + .8 * r(5), wob: 2 + 4 * r(6) };
   });
   const burst = def.burst ? burstSetup(def.burst, svg) : null;                   // Beans: the yin-yang, its droplets and the outline
-  return { section, def, svg, paths, embers, burst, win: { ...WINDOWS, ...(def.windows || {}) }, stage: section.querySelector('.prop-stage'),
-           photo: section.querySelector('.prop-photo'), title: section.querySelector('.prop-title'), more: section.querySelector('.prop-more'), on: false };
+  const card = section.classList.contains('home-card');                          // a card on the main page, or a home page's film
+  return { section, def, svg, paths, embers, burst, card, win: { ...WINDOWS, ...(def.windows || {}) }, stage: section.querySelector('.prop-stage'),
+           photo: section.querySelector('.prop-photo'), title: card ? null : section.querySelector('.prop-title'),
+           most: card ? 140 : def.burst && def.burst.most,                     // Beans in a card: fewer droplets for the smaller drawing
+           on: false, q: 0, time: 0, wait: 0, armed: false, placed: false, fixedQ: null,
+           // a card's clock (see "the cards' clock" below); a film uses `on` for "on screen" and none of the rest
+           phase: 'rest', hover: false, focus: false, crossed: false, topAt: 0, linger: 0, top: 0, h: 0 };
 });
-
-// Main page only (a home's own page has no .prop-more): while a home's icon is turning into its photo the bottom nav
-// is out of the way; once it has, a "more below" cue shows until the page is scrolled, and then the nav comes back.
-// The cue stays gone until that home's change plays again (with reduced motion, nothing plays: it shows whenever the
-// page rests on the home's start).
-const dockMid = document.querySelector('.dock-mid');
-function cues() {
-  let away = false;
-  for (const it of items) {
-    if (!it.more) continue;
-    const top = it.section.getBoundingClientRect().top, done = it.section.classList.contains('done');
-    const still = Math.abs(top) <= 4;                // resting on the home's start; a few pixels of scroll ends it
-    if (!done) it.gone = false;
-    else if (!still) it.gone = true;
-    const show = done && still && (reduced || !it.gone);
-    it.more.classList.toggle('on', show);
-    if (show || (!done && it.on && top <= 1 && top >= -4)) away = true;     // showing the cue, or playing at the start
-  }
-  if (away && !document.body.classList.contains('dock-away')) {
-    const shade = document.querySelector('.dock-shade.on');
-    if (dockMid && dockMid.classList.contains('open') && shade) shade.click();   // the homes picker closes with the nav (js/nav.js)
-  }
-  document.body.classList.toggle('dock-away', away);
-}
+const cards = items.filter(it => it.card), films = items.filter(it => !it.card);
 
 function layout(it) {
-  const vw = it.stage.clientWidth, vh = it.stage.clientHeight, [fx1, fy1, fx2, fy2] = it.def.focus;
+  const box = it.card && it.stage.getBoundingClientRect();         // a card: its exact size, so the photo meets every edge
+  const vw = it.card ? box.width : it.stage.clientWidth, vh = it.card ? box.height : it.stage.clientHeight, [fx1, fy1, fx2, fy2] = it.def.focus;
   // Fill the screen if the important part still fits; otherwise shrink until it does.
+  // A card is 3:2 like the photos, so there the photo simply fills it.
   const cover = Math.max(vw / PW, vh / PH);
-  const sc = Math.max(Math.min(vw / PW, vh / PH), Math.min(cover, vw / (fx2 - fx1), vh / (fy2 - fy1)));
+  const sc = it.card ? cover : Math.max(Math.min(vw / PW, vh / PH), Math.min(cover, vw / (fx2 - fx1), vh / (fy2 - fy1)));
   const w = PW * sc, h = PH * sc;
   let ox = vw / 2 - (fx1 + fx2) / 2 * sc, oy = vh * (h < vh ? .44 : .5) - (fy1 + fy2) / 2 * sc;
   ox = w >= vw ? clamp(ox, vw - w, 0) : (vw - w) / 2;
   oy = h >= vh ? clamp(oy, vh - h, 0) : oy;
+  if (it.card) { ox = (vw - w) / 2; oy = (vh - h) / 2; }
   Object.assign(it.photo.style, { inset: 'auto', left: ox + 'px', top: oy + 'px', width: w + 'px', height: h + 'px', maxWidth: 'none', objectFit: 'fill',
     transformOrigin: `${(fx1 + fx2) / 2 * sc}px ${(fy1 + fy2) / 2 * sc}px`,
     maskImage: h < vh ? 'linear-gradient(180deg, transparent 0, #000 14%, #000 86%, transparent 100%)' : 'none' });
   it.photo.style.webkitMaskImage = it.photo.style.maskImage;
   it.svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
-  const S = Math.min(vw, vh) * (vw < 700 ? .56 : .38), ix = vw / 2 - S / 2, iy = vh * .4 - S / 2, u = S / 100;
+  // the icon: in a card, half the card's height, in its middle
+  const S = Math.min(vw, vh) * (it.card ? .5 : vw < 700 ? .56 : .38), ix = vw / 2 - S / 2, iy = vh * (it.card ? .5 : .4) - S / 2, u = S / 100;
   const place = (f, kx, ky, x0, y0) => ({ cx: x0 + f.cx * kx, base: y0 + f.base * ky, tip: y0 + f.tip * ky, w: f.w * kx, lean: f.lean * kx });
   it.geo = { vw, vh, iconBottom: iy + S, unit: u,
     from: it.def.strokes.map(s => s.flame ? place(s.flame.icon, u, u, ix, iy) : s.icon.map(([x, y]) => [ix + x * u, iy + y * u])),
     to: it.def.strokes.map(s => s.flame ? place(s.flame.to, sc, sc, ox, oy) : s.to.map(([x, y]) => [ox + x * sc, oy + y * sc])) };
   if (it.burst) burstLayout(it, sc, ox, oy, ix + S / 2, iy + S / 2, u);
+  if (it.card) return;                               // a card has no name over its picture: it is written under it
   it.tw = it.title.offsetWidth; it.th = it.title.offsetHeight;
   // where the name comes to rest: clear of the bottom nav, with room for the button that appears beside or under it
   it.section.classList.add('measure');
@@ -562,8 +558,8 @@ function advance(it, dt) {
 
 // enter: how far the screen has risen into view (0..1). q: progress of the icon-to-photo change (0..1), see advance().
 function render(it, time) {
-  const g = it.geo, r = it.section.getBoundingClientRect(), W = it.win;
-  const enter = clamp(1 - r.top / g.vh), q = it.q;
+  const g = it.geo, W = it.win;
+  const enter = it.card ? 1 : clamp(1 - it.section.getBoundingClientRect().top / g.vh), q = it.q;    // a card is drawn whole
   const draw = q > 0 ? 1 : smooth(.2, .95, enter), fade = 1 - smooth(W.fade[0], W.fade[1], q);
   const m = easeInOut(clamp((q - .06) / .42));       // one clock for every line: they all leave and all land together
   let fire = null;                                   // the tallest tongue, for the embers to rise from
@@ -606,6 +602,7 @@ function render(it, time) {
   const show = smooth(W.photo[0], W.photo[1], q);   // the photo comes up only once the lines have landed
   it.photo.style.opacity = show;
   it.photo.style.transform = `scale(${lerp(1.07, 1, smooth(W.zoom[0], W.zoom[1], q))})`;   // it settles as it appears
+  if (it.card) { it.section.classList.toggle('done', q >= 1); return; }
   it.stage.style.setProperty('--veil', smooth(W.veil[0], W.veil[1], q));
 
   const tt = smooth(W.title[0], W.title[1], q);     // the name moves from under the icon to the photo's corner
@@ -618,61 +615,192 @@ function render(it, time) {
 function staticPose(it) {                           // reduced motion: the photo with its name, nothing moving
   layout(it);
   it.photo.style.opacity = 1;
-  it.stage.style.setProperty('--veil', 1);
-  it.title.style.transform = `translate(${it.gutter}px, ${it.restY}px)`;
+  if (!it.card) {
+    it.stage.style.setProperty('--veil', 1);
+    it.title.style.transform = `translate(${it.gutter}px, ${it.restY}px)`;
+  }
   it.section.classList.add('done');
+}
+
+// ---------- the cards' clock (main page) ----------
+// A card is asked for (`on`) while it is hovered, focused from the keyboard or, on a touch screen, scrolled past the line.
+// It is in one of four phases:
+//   rest  q = 0, the icon. Nothing runs. Asked for -> up.
+//   up    q rises at the home's own pace. It always finishes, asked for or not -> top.
+//   top   q = 1, the photo. Nothing runs. Not asked for, and a quarter second since it arrived -> down (a timer, not frames).
+//   down  q falls, the same frames backwards at twice the speed. Asked for again -> up from where it is; q = 0 -> rest.
+// Not scrubbed: the scroll or the pointer only starts a run, the clock plays it. Its flames and the Beans disc move on the
+// card's own time, which runs only while the card is moving (either way), so a card at rest is one still frame.
+const UP = it => 1.55 / (it.def.play || PLAY_S);    // Heritage and Crater about 2.1 s, Beans about 2.8 s
+const DOWN = it => 2 * UP(it);                      // about 1.0 s and 1.4 s
+const LINGER = .25;                                 // seconds on the finished photo before a waiting reverse starts
+function step(it, dt) {
+  if (it.fixedQ != null) { it.q = it.fixedQ; return; }
+  if (it.phase === 'up') { it.q = Math.min(1, it.q + dt * UP(it)); if (it.q >= 1) { it.phase = 'top'; it.topAt = performance.now(); later(it); } }
+  else if (it.phase === 'down') { it.q = Math.max(0, it.q - dt * DOWN(it)); if (it.q <= 0) it.phase = 'rest'; }
+}
+// On the photo and no longer asked for: run back once it has rested LINGER there (at once if it has long since).
+function later(it) {
+  clearTimeout(it.linger); it.linger = 0;
+  if (it.phase !== 'top' || it.on) return;
+  const left = LINGER * 1000 - (performance.now() - it.topAt);
+  if (left > 0) it.linger = setTimeout(() => later(it), left);
+  else { it.phase = 'down'; wake(); }
+}
+// Something that asks for a card has changed: work out `on` again and move the phase on.
+function ask(it) {
+  if (it.fixedQ != null) return;
+  it.on = it.hover || it.focus || it.crossed;
+  if (!it.on) { later(it); return; }
+  clearTimeout(it.linger); it.linger = 0;
+  if (it.phase === 'rest' || it.phase === 'down') { it.phase = 'up'; wake(); }
+}
+// Straight to the icon (0) or the photo (1), without playing.
+function settle(it, v) {
+  if (it.fixedQ != null) return;
+  clearTimeout(it.linger); it.linger = 0;
+  it.q = v; it.phase = v ? 'top' : 'rest'; it.topAt = -1e9;     // (on the photo long enough already: it can run back at once)
+  it.section.classList.toggle('live', v > 0); render(it, it.time);
+}
+
+// One loop for every item, running only while something needs a frame: a card going up or down, or a home page's
+// film while it is on screen and has not been started (as it always has).
+const needs = it => it.card ? it.fixedQ == null && (it.phase === 'up' || it.phase === 'down') : it.on && !it.section.classList.contains('started');
+let raf = 0, last = 0, lockOff = null, inFrame = false;
+function wake() { if (!raf && !reduced) { if (!inFrame) last = 0; raf = requestAnimationFrame(frame); } }
+function frame(now) {
+  raf = 0; inFrame = true;
+  const dt = last ? Math.min(.25, (now - last) / 1000) : 0; last = now;
+  const waiting = document.body.classList.contains('loading');                   // a home's own page: nothing starts under the loader
+  let more = false;
+  for (const it of items) {
+    if (!needs(it)) continue;
+    if (it.card) {
+      it.time += dt; step(it, dt); render(it, it.time);
+      it.section.classList.toggle('live', it.q > 0);
+    } else { if (!waiting) advance(it, dt); render(it, now / 1000); }
+    if (needs(it)) more = true;
+  }
+  // the films no longer hold the page once each has turned into its photo or been started
+  if (lockOff && films.every(f => f.q >= 1 || f.section.classList.contains('started'))) { lockOff(); lockOff = null; }
+  inFrame = false;
+  if (more && !raf) raf = requestAnimationFrame(frame);       // (a card started from inside this frame has already asked)
+}
+
+// ---------- the cards: what starts them ----------
+// A mouse: hovering the card asks for it. The keyboard: focus does the same. On a touch screen (`touch`): the scroll.
+// What a pointer does is decided per event from its own type, so a mouse on a tablet still hovers; a tap anywhere on the
+// card is a plain link.
+const touch = params.has('touch') || matchMedia('(hover: none), (pointer: coarse)').matches;
+function cardInput(it) {
+  const card = it.section;
+  card.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { it.hover = true; ask(it); } });
+  card.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { it.hover = false; ask(it); } });
+  card.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) { it.focus = true; ask(it); } });
+  card.addEventListener('focusout', e => { if (!card.contains(e.relatedTarget)) { it.focus = false; ask(it); } });
+}
+
+// Touch: the line is two thirds of the way down the screen (a third of it above the bottom edge). A card is past it once
+// the top edge of its picture is more than 6 px above it, and back once that edge is more than 6 px below it, so a page
+// resting on the line cannot flicker. The pictures' places on the page are measured from their offsets (not their boxes,
+// so the rise into view does not count) and kept; the scroll only compares them with scrollY, with no layout read.
+const HYST = 6;
+let lineY = innerHeight * 2 / 3;
+function measure() {
+  lineY = innerHeight * 2 / 3;
+  for (const it of cards) {
+    let y = 0;
+    for (let e = it.stage; e; e = e.offsetParent) y += e.offsetTop;
+    it.top = y; it.h = it.stage.offsetHeight;
+  }
+}
+// fresh: at start-up and after a re-measure every card is judged, not only those that changed sides.
+// A card past the line whose picture is wholly above the screen is put straight on its photo (a reload low on the page,
+// a link to ./#home-crater): nobody would see it play.
+function crossing(fresh) {
+  const sy = scrollY;
+  for (const it of cards) {
+    if (it.fixedQ != null) continue;
+    const y = it.top - sy, was = it.crossed;
+    if (y < lineY - HYST) it.crossed = true;
+    else if (y > lineY + HYST) it.crossed = false;
+    if (it.crossed === was && !fresh) continue;
+    if (it.crossed && y + it.h <= 0 && it.phase !== 'top' && it.phase !== 'up') settle(it, 1);
+    ask(it);
+  }
+}
+
+// ?prop=name:progress freezes that home's change at that moment and jumps to it
+const frozen = params.get('prop');
+if (frozen) {
+  const [name, at] = frozen.split(':'), it = items.find(i => i.section.dataset.prop === name);
+  if (it) {
+    it.fixedQ = it.q = clamp(parseFloat(at) || 0);
+    if (!reduced) addEventListener('load', () => scrollTo({ top: Math.max(0, it.section.getBoundingClientRect().top + scrollY - (it.card ? 80 : 0)), behavior: 'instant' }));
+  }
 }
 
 if (reduced) {
   items.forEach(staticPose);
-  addEventListener('resize', () => { items.forEach(staticPose); cues(); });
-  items.forEach(it => it.more && it.more.classList.add('still'));               // the cue's arrow does not bob
-  addEventListener('scroll', cues, { passive: true });
-  addEventListener('load', cues);
-  cues();
+  addEventListener('resize', () => items.forEach(staticPose));
 } else {
   items.forEach(layout);
-  addEventListener('resize', () => items.forEach(layout));
-  document.fonts && document.fonts.ready.then(() => items.forEach(layout));
-  // only animate the homes that are on screen
+  const relayout = it => { layout(it); render(it, it.card ? it.time : performance.now() / 1000); };
+  addEventListener('resize', () => films.forEach(layout));
+  document.fonts && document.fonts.ready.then(() => films.forEach(layout));
+  // a card is laid out again whenever its picture changes size (which a window resize also does)
+  if (cards.length) {
+    const ro = new ResizeObserver(es => es.forEach(e => { const it = cards.find(c => c.stage === e.target); if (it) relayout(it); }));
+    cards.forEach(it => ro.observe(it.stage));
+  }
+  // films: only animate while on screen
   const io = new IntersectionObserver(es => es.forEach(e => {
-    const it = items.find(i => i.section === e.target);
+    const it = films.find(i => i.section === e.target);
     it.on = e.isIntersecting;
     if (!it.on) {                                    // gone from the screen: settle, and judge afresh next time it shows
       const below = it.section.getBoundingClientRect().top > 0;                 // the home is further down the page
       it.q = below ? 0 : 1; it.wait = below ? 0 : HOLD_S; it.armed = !below; it.placed = false;
     }
+    wake();
   }), { rootMargin: '20% 0px' });
-  // ?prop=name:progress freezes that home's change at that moment and jumps to it
-  const want = params.get('prop');
-  items.forEach(it => { Object.assign(it, { q: 0, wait: 0, armed: false, placed: false, fixedQ: null }); });
-  if (want) {
-    const [name, at] = want.split(':'), it = items.find(i => i.section.dataset.prop === name);
-    if (it) {
-      it.fixedQ = it.q = clamp(parseFloat(at) || 0);
-      addEventListener('load', () => scrollTo(0, it.section.getBoundingClientRect().top + scrollY));
-    }
+  items.forEach(it => { if (!it.card) io.observe(it.section); render(it, 0); });
+
+  cards.forEach(cardInput);
+  if (cards.length) addEventListener('resize', () => { lineY = innerHeight * 2 / 3; });     // (for __props.line in either mode)
+  if (touch && cards.length) {
+    // the scroll only compares; the places are measured again whenever the page's layout may have moved them
+    const again = () => { measure(); crossing(true); };
+    again();
+    addEventListener('scroll', () => crossing(false), { passive: true });
+    addEventListener('resize', again);
+    addEventListener('load', again);
+    new ResizeObserver(again).observe(document.body);
   }
-  items.forEach(it => { io.observe(it.section); render(it, 0); });
-  // the page stays on a home's start while its icon is turning into its photo
-  addLock(() => {
-    if (document.body.classList.contains('loading')) return null;
-    for (const it of items) {
-      if (!it.on || it.fixedQ != null || it.q >= 1 || it.section.classList.contains('started')) continue;
-      const r = it.section.getBoundingClientRect(), span = it.section.offsetHeight - it.geo.vh;
-      if ((it.armed || it.replay) && r.top <= 1 && r.top >= -span - 4) return r.top + scrollY;
-    }
-    return null;
+  // back to this page from a home's page (the browser kept it as it was): nothing is hovered or focused any more, and on a
+  // touch screen the line is judged again; every card is put straight where that leaves it, without playing
+  addEventListener('pageshow', e => {
+    if (!e.persisted) return;
+    cards.forEach(it => { it.hover = it.focus = false; });
+    if (touch) { measure(); cards.forEach(it => { it.crossed = false; }); crossing(true); }
+    cards.forEach(it => { if (it.fixedQ == null) { it.on = it.crossed; settle(it, it.on ? 1 : 0); } });
   });
-  let last = 0;
-  (function tick(now) {
-    const dt = Math.min(.25, (now - last) / 1000 || 0); last = now;
-    const waiting = document.body.classList.contains('loading');                 // a home's own page: nothing starts under the loader
-    for (const it of items) if (it.on && !it.section.classList.contains('started')) { if (!waiting) advance(it, dt); render(it, now / 1000); }
-    cues();
-    requestAnimationFrame(tick);
-  })(0);
-  // for the menu (js/nav.js) and for checking from the console
-  window.__props = { get state() { return items.map(it => ({ name: it.section.dataset.prop, q: +it.q.toFixed(3), armed: it.armed, on: it.on })); }, PLAY_S,
-    replay(name) { const it = items.find(i => i.section.dataset.prop === name); if (it && it.fixedQ == null) it.replay = true; return it ? it.section : null; } };
+
+  // a home page's film holds the page on its start while its icon is turning into its photo (js/lock.js, loaded only there)
+  if (films.length) import('./lock.js').then(({ addLock }) => {
+    const off = addLock(() => {
+      if (document.body.classList.contains('loading')) return null;
+      for (const it of films) {
+        if (!it.on || it.fixedQ != null || it.q >= 1 || it.section.classList.contains('started')) continue;
+        const r = it.section.getBoundingClientRect(), span = it.section.offsetHeight - it.geo.vh;
+        if ((it.armed || it.replay) && r.top <= 1 && r.top >= -span - 4) return r.top + scrollY;
+      }
+      return null;
+    });
+    if (typeof off === 'function') lockOff = off;
+    wake();                                          // lets the loop drop the lock at once if every film is already done
+  });
+  wake();
 }
+// for checking from the console
+window.__props = { get state() { return items.map(it => ({ name: it.section.dataset.prop, card: it.card, q: +it.q.toFixed(3), phase: it.card ? it.phase : undefined, armed: it.armed, on: it.on, live: raf !== 0 })); },
+  get line() { return lineY; }, PLAY_S, touch };

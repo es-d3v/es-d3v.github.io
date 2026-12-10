@@ -34,6 +34,7 @@ if (film) {
 
   // play or pause to match what the visitor wants and whether the film is on screen
   function sync() {
+    kick();
     film.classList.toggle('paused', !wanted);
     playBtn.setAttribute('aria-label', wanted ? 'Pause the film' : 'Play the film');
     if (broken) return;
@@ -46,6 +47,7 @@ if (film) {
   function seek(t) {
     film.classList.remove('ended');
     if (!broken) video.currentTime = clamp(t, 0, total - .04);
+    kick();
   }
   function hold(i, fromStart = true) {                                           // go to a part and stay on it
     held = clamp(i, 0, n - 1);
@@ -60,7 +62,13 @@ if (film) {
   }
 
   // ---------- the clock: everything on screen follows the film's own time ----------
+  // It runs only while the film's time is moving (playing, being dragged, a jump landing). Anything that can change
+  // what is shown calls kick(), which gives at least one frame; a paused, ended or off-screen film costs nothing.
+  let ticking = 0;
+  const moving = () => scrubbing || (!broken && (!video.paused || video.seeking));
+  function kick() { if (!ticking) ticking = requestAnimationFrame(tick); }
   function tick() {
+    ticking = 0;
     const t = broken ? parts[held ?? 0].start : scrubbing ? scrubT : video.currentTime;
     if (held !== null && !scrubbing && !broken && !video.seeking && (t >= parts[held].end - .05 || t < parts[held].start - .15)) video.currentTime = parts[held].start;
     const i = held ?? partAt(t);
@@ -81,9 +89,11 @@ if (film) {
       shotEl.classList.remove('swap'); void shotEl.offsetWidth; shotEl.classList.add('swap');
     }
     // on wide screens, a soft glow of the picture behind the frame
-    if (wide.matches && !broken && video.readyState >= 2 && frames++ % 5 === 0) ctx.drawImage(video, 0, 0, glow.width, glow.height);
-    requestAnimationFrame(tick);
+    if (wide.matches && !broken && video.readyState >= 2 && (frames++ % 5 === 0 || !moving())) ctx.drawImage(video, 0, 0, glow.width, glow.height);
+    if (moving()) kick();
   }
+  for (const type of ['play', 'playing', 'pause', 'seeking', 'seeked', 'timeupdate', 'loadeddata']) video.addEventListener(type, kick);
+  wide.addEventListener('change', kick);
 
   video.addEventListener('playing', () => { everPlayed = true; film.classList.remove('waiting'); });
   video.addEventListener('ended', () => {
@@ -139,7 +149,7 @@ if (film) {
       held = null; film.classList.remove('held', 'ended'); film.classList.add('scrubbing');
       video.pause();
     }
-    if (down.moved) scrubTo(timeAt(e.clientX));
+    if (down.moved) { scrubTo(timeAt(e.clientX)); kick(); }
   });
   const drop = () => {
     if (!down) return;
@@ -206,7 +216,7 @@ if (film) {
     else seek(+params.get('t') || 0);
   } else download();
   sync();
-  requestAnimationFrame(tick);
+  kick();
 
   window.__film = { get state() { return { t: +video.currentTime.toFixed(2), part: shown, held, started, ready, wanted, paused: video.paused, ended: ended(), broken, ready: video.readyState, seekable: video.seekable.length ? +video.seekable.end(0).toFixed(2) : 0 }; }, parts, hold, release, sync };   // for checking from the console
 }

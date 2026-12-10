@@ -19,10 +19,7 @@
    ["CVHeritage", 34.86, 37.18, "The front of the house"],
    ["CVHeritage", 37.18, 38.98, "The pavilion"]
   ],
-  "poster": [
-   0,
-   1.0
-  ],
+  "poster": [0, 1],
   "beds": "8",
   "parts": [
    {
@@ -158,10 +155,7 @@
    ["CVWalkAround", 27.84, 30.32, "The pool at night"],
    ["CVBeansPremium", 29.78, 31.5, "Beans at night"]
   ],
-  "poster": [
-   1,
-   1.0
-  ],
+  "poster": [1, 1],
   "beds": "8",
   "parts": [
    {
@@ -297,10 +291,7 @@
    ["CVCrater", 27.72, 30.42, "Shared pool at night"],
    ["CVHeritage", 30.24, 32.82, "The pool by night"]
   ],
-  "poster": [
-   8,
-   0.8
-  ],
+  "poster": [8, 0.8],
   "beds": "4",
   "parts": [
    {

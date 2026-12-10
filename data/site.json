@@ -1,0 +1,121 @@
+{
+ "_how_to": "Contact details and each home's strip of photos. Edited in the site admin or by hand; tools/build_content.py and tools/build_tour.py read it.",
+ "contact": {
+  "phone": "+91 91081 21723",
+  "email": "caffeinevilla@gmail.com",
+  "instagram": "caffeine_villa"
+ },
+ "shots": {
+  "heritage": [
+   {
+    "photo": "h-front",
+    "label": "Front",
+    "alt": "Heritage from the stone forecourt: veranda, pavilion and bedroom wing"
+   },
+   {
+    "photo": "h-pavilion",
+    "label": "Pavilion",
+    "alt": "Inside the pavilion, looking to the carved main door"
+   },
+   {
+    "photo": "h-veranda",
+    "label": "Veranda",
+    "alt": "The veranda with its timber slat screen and red-oxide floor"
+   },
+   {
+    "photo": "h-back",
+    "label": "Back",
+    "alt": "The back of Heritage: the campfire court and the wings mural, through the leaves"
+   },
+   {
+    "photo": "h-bed3",
+    "label": "Bedroom",
+    "alt": "A Heritage bedroom with a double bed, timber ceiling and carved shutter window"
+   },
+   {
+    "photo": "h-bed1",
+    "label": "Bedroom",
+    "alt": "A Heritage bedroom with a maroon wall and timber ceiling"
+   },
+   {
+    "photo": "h-bunk",
+    "label": "Bunk room",
+    "alt": "The Heritage bunk room"
+   },
+   {
+    "photo": "h-bath",
+    "label": "Bathroom",
+    "alt": "A Heritage bathroom with a shower, tan tiles and a timber ceiling"
+   }
+  ],
+  "crater": [
+   {
+    "photo": "c-lawn",
+    "label": "Lawn",
+    "alt": "Crater's lawn and fire-pit ring through banana leaves, a woman in yellow walking across, the porch behind"
+   },
+   {
+    "photo": "c-back",
+    "label": "Back",
+    "alt": "The back of Crater: its porch and the round campfire ring in the lawn"
+   },
+   {
+    "photo": "c-porch",
+    "label": "From the porch",
+    "alt": "Looking out from Crater's porch to the campfire ring and plantation"
+   },
+   {
+    "photo": "c-hall",
+    "label": "Sunken hall",
+    "alt": "The sunken hall: two beds in a railed pit under a timber ceiling"
+   },
+   {
+    "photo": "c-hall2",
+    "label": "From above",
+    "alt": "The sunken hall seen from above"
+   },
+   {
+    "photo": "c-bed2",
+    "label": "Bedroom",
+    "alt": "Crater's second bedroom, with an arched blue niche"
+   },
+   {
+    "photo": "c-bath",
+    "label": "Bathroom",
+    "alt": "A Crater bathroom"
+   }
+  ],
+  "beans": [
+   {
+    "photo": "b-setting",
+    "label": "In its setting",
+    "alt": "Beans among arecanut palms, with the play area in front"
+   },
+   {
+    "photo": "b-night",
+    "label": "At night",
+    "alt": "Beans lit up at night"
+   },
+   {
+    "photo": "b-room1",
+    "label": "Room",
+    "alt": "A Beans room with a slatted green wall panel"
+   },
+   {
+    "photo": "b-room2",
+    "label": "Room",
+    "alt": "A Beans room with a textured green wall"
+   },
+   {
+    "photo": "b-sitout",
+    "label": "Sit-out",
+    "alt": "A ground-floor sit-out at night under pendant lamps"
+   },
+   {
+    "photo": "b-bath",
+    "label": "Bathroom",
+    "alt": "A Beans en-suite bathroom"
+   }
+  ]
+ }
+}

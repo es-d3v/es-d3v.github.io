@@ -1,24 +1,29 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-/* Room for the scrollbar is kept even while the loader hides it, so the page is the same width before and after
-   (otherwise the photo coming out of the house shifts sideways when the scrollbar appears). */
+/* Room for the scrollbar is kept even while the loader hides it, so the page is the same width before and after. */
 html { scrollbar-gutter: stable; }
 body { margin: 0; background: var(--green); color: var(--gold-light); font: 16px/1.6 var(--font-body); overflow-x: hidden; }
+/* While the loader runs (body.loading) the page cannot scroll. The main page's body then goes through
+   loading -> opening -> opened (js/main.js); a home's page just drops `loading` (js/loader.js). */
 body.loading { overflow: hidden; height: 100vh; }
-/* the page is held still while an animation plays (js/lock.js) */
+/* the page is held still while a home's intro plays (js/lock.js) */
 html.locked { overflow: hidden; }
-/* The loader always plays on plain green, even when the page opens part-way down (a reload, or a link to #contact). */
-body.loading::before { content: ""; position: fixed; inset: 0; z-index: 34; background: var(--green); }
+/* On a home's page the loader plays on a plain green cover. The main page needs none: its stage is the green screen.
+   (:where keeps the rule as light as before, so that page's no-script style can still switch the cover off.) */
+body:where(.tour-page).loading::before { content: ""; position: fixed; inset: 0; z-index: 34; background: var(--green); }
 img { display: block; max-width: 100%; height: auto; }
 a { color: inherit; }
 h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing: .08em; text-transform: uppercase; margin: 0; }
 .kicker { font-size: .78rem; letter-spacing: .32em; text-transform: uppercase; color: var(--gold); margin: 0 0 .8em; }
+/* for screen readers only */
+.vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 /* ---------- header ---------- */
 .site-header { position: fixed; z-index: 30; inset: 0 0 auto 0; height: var(--header-h); padding: 0 var(--gutter); display: flex; align-items: center; gap: 24px;
   transition: opacity .5s var(--ease); }
 .site-header::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--green); opacity: var(--hdr, 0); border-bottom: 1px solid var(--green-3); }
 .loading .site-header { opacity: 0; pointer-events: none; }
+.opening .site-header { transition: none; pointer-events: none; }      /* the opening fades it in itself */
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; margin-right: auto; }
 .logo-slot { width: 44px; height: 42px; flex: none; }
 .wordmark { font-family: var(--font-display); letter-spacing: .2em; text-transform: uppercase; color: var(--gold); font-size: 1rem; white-space: nowrap; opacity: 0; }
@@ -26,53 +31,129 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 .wa:hover, .wa:focus-visible { background: var(--gold-light); }
 @media (max-width: 760px) { .wordmark { font-size: .85rem; letter-spacing: .14em; } }
 
-/* ---------- opening sequence ---------- */
-/* The sequence plays by itself (js/main.js), so the pinned stretch is short: a little travel to the finished logo,
-   then the logo's trip to the header. */
-.opening { height: 175vh; position: relative; }
-.stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--green); }
-.card { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; will-change: clip-path, transform; background: var(--green-2);
-  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+/* ---------- the opening and the hero ---------- */
+/* Layers in the stage, bottom to top: the green stage, the photo card, the canvas (outline, dashes, smoke), the title,
+   the welcome lines, the day and night button with its hint and the scroll hint. Over the stage: the header (z 30)
+   and the loader's logo (fixed, z 35). The stage stays pinned for the 60vh of scroll in which the photo and the title
+   leave and the welcome lines come up. */
+.opening { height: 160vh; position: relative; }
+.stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--green);
+  touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.card { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; background: var(--green-2); }
 .loading .card { opacity: 0; }
-.card .ph { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
-#ph-night { opacity: 0; will-change: opacity; }
+.loading .card, .opening .card { will-change: opacity, transform; }
+.card .ph { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; pointer-events: none; }
+#ph-night { opacity: 0; }
 .card::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: var(--shade, 1);
   background: linear-gradient(180deg, rgba(3,34,10,.55) 0, rgba(3,34,10,0) 22%, rgba(3,34,10,0) 55%, rgba(3,34,10,.7) 100%); }
+/* Night comes on lamp by lamp: the night photo shows through six pools of light, one round each lamp of the house.
+   --l1x..--l6y are the lamps in the card's own px, --lamp is the radius of the pools (both set by js/main.js). */
+.card.lamps #ph-night {
+  --pool: #000 calc(var(--lamp, 0px) * .55), transparent var(--lamp, 0px);
+  -webkit-mask-image: radial-gradient(circle at var(--l1x) var(--l1y), var(--pool)), radial-gradient(circle at var(--l2x) var(--l2y), var(--pool)),
+    radial-gradient(circle at var(--l3x) var(--l3y), var(--pool)), radial-gradient(circle at var(--l4x) var(--l4y), var(--pool)),
+    radial-gradient(circle at var(--l5x) var(--l5y), var(--pool)), radial-gradient(circle at var(--l6x) var(--l6y), var(--pool));
+  mask-image: radial-gradient(circle at var(--l1x) var(--l1y), var(--pool)), radial-gradient(circle at var(--l2x) var(--l2y), var(--pool)),
+    radial-gradient(circle at var(--l3x) var(--l3y), var(--pool)), radial-gradient(circle at var(--l4x) var(--l4y), var(--pool)),
+    radial-gradient(circle at var(--l5x) var(--l5y), var(--pool)), radial-gradient(circle at var(--l6x) var(--l6y), var(--pool));
+}
+/* The pointer's blob (js/spotlight.js makes this canvas on the first mouse move): the photo that is not up, showing
+   through a soft window round the pointer. It lies over both photos, under the card's shade and the title.
+   For a mouse only. */
+.spot { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+@media not all and (hover: hover) and (pointer: fine) { .spot { display: none; } }
 
 .lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
-.title { position: absolute; left: 0; right: 0; bottom: 14vh; text-align: center; padding: 0 var(--gutter); color: #fff; will-change: opacity, transform; }
+/* The name, "Estd. 2019" and the tagline: one block with two poses, moved by transform only (js/main.js). Under the
+   loader's logo it is small and gold; on the photo it is as written here. */
+.title { position: absolute; left: 0; right: 0; bottom: 14vh; text-align: center; padding: 0 var(--gutter); color: #fff; transform-origin: 50% 0; }
+.loading .title, .opening .title { will-change: transform; }
 .title h1 { font-size: clamp(2.2rem, 7vw, 6rem); letter-spacing: .14em; line-height: 1.05; text-shadow: 0 2px 30px rgba(0,0,0,.45); }
-.title .kicker { color: var(--gold-light); }
+.estd { font-size: clamp(.7rem, 1.1vw, .9rem); letter-spacing: .5em; text-transform: uppercase; margin: .6em 0 0; color: var(--gold-light); transform-origin: 50% 0; }
 .tagline { font-size: clamp(1rem, 2.1vw, 1.5rem); margin: .7em 0 0; color: var(--gold-light); letter-spacing: .04em; }
-.loading .title, .loading .hint, .loading .welcome { opacity: 0 !important; }
+/* Until the script has put the title under the logo it is not shown, so it never jumps from one place to the other. */
+body.loading:not(.cv-run) .title { visibility: hidden; }
+/* No loader this time (a second visit, a link to a section): the hero just fades in. */
+@keyframes cv-in { from { opacity: 0; } }
+body.cv-skip .card, body.cv-skip .title { animation: cv-in .3s var(--ease); }
 
-.logo { position: fixed; z-index: 35; left: 0; top: 0; transform-origin: 0 0; will-change: transform, opacity; pointer-events: none; }
-
-.lockup { position: absolute; left: 50%; transform: translate(-50%, 0); text-align: center; opacity: 0; white-space: nowrap; will-change: opacity, transform; }
-.lockup p { margin: 0; }
-.lockup-name { font-family: var(--font-display); font-size: clamp(1.5rem, 3.6vw, 2.9rem); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
-.lockup-estd { font-size: clamp(.62rem, 1vw, .8rem); letter-spacing: .5em; text-transform: uppercase; color: var(--gold); margin-top: .5em !important; }
-.lockup-tag { font-size: clamp(.85rem, 1.5vw, 1.1rem); color: var(--gold-light); margin-top: .35em !important; }
+.logo { position: fixed; z-index: 35; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+.loading .logo, .opening .logo, .loading .logo .bean, .opening .logo .bean { will-change: transform, opacity; }
 .logo svg { display: block; width: 100%; height: auto; overflow: visible; }
-.logo .house-outline { stroke-dasharray: 1; }
-.logo .bean { will-change: transform, opacity; }
+.logo .house-outline { stroke-dasharray: 1; stroke-dashoffset: 0; }
 
 .welcome { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; padding: 0 var(--gutter); opacity: 0; }
 .welcome-line { font-family: var(--font-display); font-size: clamp(1.4rem, 3.4vw, 2.8rem); letter-spacing: .04em; margin: 0; color: var(--gold-light); }
 
-.hint { position: absolute; left: 50%; bottom: 3.5vh; transform: translateX(-50%); display: grid; justify-items: center; gap: 8px; font-size: .68rem; letter-spacing: .3em; text-transform: uppercase; color: #fff; }
+/* --top (set on the stage by js/main.js) is 1 at the very top of the page and 0 once it has scrolled a little:
+   the hints and the day and night button belong to the still hero only. */
+.hint { position: absolute; left: 50%; bottom: 3.5vh; transform: translateX(-50%); display: grid; justify-items: center; gap: 8px; font-size: .68rem; letter-spacing: .3em; text-transform: uppercase; color: #fff;
+  opacity: var(--top, 1); pointer-events: none; }
 .hint i { width: 1px; height: 34px; background: linear-gradient(#fff, transparent); animation: hint 1.8s var(--ease) infinite; transform-origin: top; }
 @keyframes hint { 0% { transform: scaleY(0); } 60% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
 
-/* portrait: the photo sits in the top half, title below it on green */
+/* ---------- day and night ---------- */
+.opened .stage:not(.away) { cursor: pointer; }      /* a click on the photo switches day and night, at the top of the page */
+.sky { position: absolute; right: var(--gutter); bottom: 3.5vh; width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(3,34,10,.55); border: 1px solid var(--gold); color: var(--gold-light); cursor: pointer; opacity: var(--top, 1);
+  -webkit-tap-highlight-color: transparent; }
+.stage.away .sky { pointer-events: none; }
+.sky:disabled { cursor: default; border-color: var(--gold-dim); }
+.sky:disabled .sky-ic { opacity: .45; }
+.sky:hover:not(:disabled), .sky:focus-visible { background: rgba(3,34,10,.85); }
+.sky:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 3px; }
+.sky-ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* the icon shows what a press brings: the moon by day, the sun by night */
+.sky-sun, .is-night .sky-moon { display: none; }
+.is-night .sky-sun { display: inline; }
+.sky::after { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 1px solid var(--gold-light); opacity: 0; pointer-events: none; }
+.sky.pulse::after { animation: sky-pulse 1.4s var(--ease) 2; }
+@keyframes sky-pulse { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.9); opacity: 0; } }
+
+.sky-hints { position: absolute; right: calc(var(--gutter) + 58px); bottom: calc(3.5vh + 7px); margin: 0; font-size: .68rem; line-height: 16px; letter-spacing: .22em; text-transform: uppercase; color: #fff;
+  background: rgba(3,34,10,.55); padding: 9px 14px; border-radius: 999px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .35s var(--ease); }
+.sky-hints.show { opacity: var(--top, 1); }
+/* one hint at a time: "click" for a mouse, "hold" for a finger; "night" by day, "day" by night */
+.sky-h { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .stage:not(.is-night) .sky-h[data-k="night-click"], .stage.is-night .sky-h[data-k="day-click"] { display: inline; }
+}
+@media not all and (hover: hover) and (pointer: fine) {
+  .stage:not(.is-night) .sky-h[data-k="night-hold"], .stage.is-night .sky-h[data-k="day-hold"] { display: inline; }
+}
+
+/* the ring that fills under a finger held on the photo (placed by js/main.js) */
+.hold-ring { position: absolute; left: 0; top: 0; width: 72px; height: 72px; margin: -36px 0 0 -36px; pointer-events: none; opacity: 0; transition: opacity .15s linear; transform: rotate(-90deg); }
+.hold-ring circle { fill: none; stroke: var(--gold-light); stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.hold-ring.on { opacity: 1; }
+.hold-ring.on circle { animation: hold-fill .33s linear forwards; }
+@keyframes hold-fill { to { stroke-dashoffset: 0; } }
+
+/* Before the hero stands (loader, opening) none of this shows. */
+body:not(.opened) .welcome, body:not(.opened) .hint, body:not(.opened) .sky, body:not(.opened) .sky-hints { opacity: 0; pointer-events: none; }
+.opened .sky, .opened .hint { animation: cv-in .6s var(--ease); }
+
+/* portrait: the photo sits in the top half, the title below it on green; the button sits in the photo's corner */
 @media (orientation: portrait) {
   .title { bottom: auto; top: 56vh; }
   .card::after { background: linear-gradient(180deg, rgba(3,34,10,.5) 0, rgba(3,34,10,0) 30%, rgba(3,34,10,0) 70%, rgba(3,34,10,.95) 100%); }
+  .sky { right: 14px; bottom: auto; top: calc(50vh - 62px); top: calc(50svh - 62px); }
+  .sky-hints { right: 72px; bottom: auto; top: calc(50vh - 55px); top: calc(50svh - 55px); }
 }
 
-/* ---------- reduced motion: no pin, static opening ---------- */
+/* ---------- reduced motion: no loader, no opening, nothing pinned (written twice: the setting, and ?rm=1) ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .opening { height: 100vh; }
-  .hint i { animation: none; }
+  .opening { height: 100vh; height: 100svh; }
+  .hint { display: none; }                         /* the bottom navigation is up from the start and sits where the hint would */
+  .sky.pulse::after { animation: none; }
+  .opened .sky, .opened .hint, body.cv-skip .card, body.cv-skip .title { animation: none; }
+  #ph-night { transition: opacity .2s linear; }
+  .spot { display: none; }
 }
+html.rm .opening { height: 100vh; height: 100svh; }
+html.rm .hint { display: none; }
+html.rm .sky.pulse::after { animation: none; }
+html.rm .opened .sky, html.rm .opened .hint, html.rm body.cv-skip .card, html.rm body.cv-skip .title { animation: none; }
+html.rm #ph-night { transition: opacity .2s linear; }
+html.rm .spot { display: none; }

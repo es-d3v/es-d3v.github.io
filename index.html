@@ -204,20 +204,21 @@
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/content.css">
-  <!-- without JavaScript: no loader, no pinned animations, everything visible -->
+  <link rel="stylesheet" href="css/scroll.css">
+  <!-- without JavaScript: no loader, no opening, no day and night switch, everything visible -->
   <noscript><style>
     body.loading { overflow: auto; height: auto; }
-    body.loading::before { display: none; }
     .site-header { --hdr: 1; }
     body.loading .card, body.loading .site-header { opacity: 1; pointer-events: auto; }
-    body.loading .title { opacity: 1 !important; }
-    .opening, .prop { height: 100vh; }
+    body.loading .title { visibility: visible; transform: none; }
+    .wordmark { opacity: 1; }
+    .opening { height: 100vh; }
     .logo, .hint, .prop-lines { display: none; }
+    .sky, .sky-hints, .hold-ring, .home-ring { display: none; }
     .reveal { opacity: 1; transform: none; }
     .prop-photo { opacity: 1; }
     .compass .ring { opacity: .8; transform: none; } .compass .spoke { stroke-dashoffset: 0; } .compass .pin-in { transform: none; }
     .dock { display: grid !important; transform: translate(-50%, 0); }
-    .prop-go { display: inline-flex; }
   </style></noscript>
 </head>
 <body class="loading has-dock">
@@ -230,33 +231,46 @@
   <a class="wa" href="https://api.whatsapp.com/send?phone=919108121723" rel="noopener">WhatsApp</a>
 </header>
 
-<!-- The animated logo lives outside the scrolling page, so it can travel to the header without being carried off. -->
+<!-- The loader's logo: the house that fills with coffee beans, then opens out into the photo (js/main.js). It is fixed
+     to the screen, over the stage below, and is taken away once the opening has played. -->
 <div class="logo" id="logo" aria-hidden="true"></div>
 
+<!-- The opening: loader, then the logo turning into the day photo, then the hero. The name and "Estd. 2019" are on
+     screen throughout (under the logo first, then in their place on the photo). The night photo has no src: js/main.js
+     fetches it once, counting it into the loader, and the day and night switch (#sky) is enabled when it is ready. -->
 <section class="opening" id="opening" aria-label="Caffeine Villas">
   <div class="stage" id="stage">
     <div class="card" id="card">
       <picture><source srcset="img/opening/day.webp" type="image/webp"><img class="ph" id="ph-day" src="img/opening/day.jpg" alt="The Heritage house at Caffeine Villas under a green leaf canopy, by day" width="1264" height="688"></picture>
-      <picture><source srcset="img/opening/night.webp" type="image/webp"><img class="ph" id="ph-night" src="img/opening/night.jpg" alt="" width="1264" height="688"></picture>
+      <img class="ph" id="ph-night" alt="" width="1264" height="688" data-src="img/opening/night.webp" data-fallback="img/opening/night.jpg">
     </div>
     <canvas class="lines" id="lines" aria-hidden="true"></canvas>
 
     <div class="title" id="title">
-      <p class="kicker">Wayanad · Estd. 2019</p>
       <h1>Caffeine Villas</h1>
+      <p class="estd">Estd. 2019</p>
       <p class="tagline">Where every morning is a fresh brew</p>
-    </div>
-
-    <div class="lockup" id="lockup" aria-hidden="true">
-      <p class="lockup-name">Caffeine Villas</p>
-      <p class="lockup-estd">Estd. 2019</p>
-      <p class="lockup-tag">Where every morning is a fresh brew</p>
     </div>
 
     <div class="welcome" id="welcome">
       <p class="kicker" data-cms="copy:welcome_kicker">A coffee estate in Wayanad</p>
       <p class="welcome-line" data-cms="copy:welcome_line">Coffee all round, and paddy fields where the estate ends.</p>
     </div>
+
+    <!-- Day and night. A click on the photo (mouse) or a press and hold (touch) does the same as this button. -->
+    <button type="button" class="sky" id="sky" aria-pressed="false" aria-label="Night view" aria-describedby="sky-hints" disabled>
+      <svg class="sky-ic" viewBox="0 0 24 24" aria-hidden="true">
+        <path class="sky-moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>
+        <g class="sky-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></g>
+      </svg>
+    </button>
+    <p class="sky-hints" id="sky-hints">
+      <span class="sky-h" data-k="night-click" data-cms="copy:hint_night_click">Click for night</span>
+      <span class="sky-h" data-k="night-hold" data-cms="copy:hint_night_hold">Press and hold for night</span>
+      <span class="sky-h" data-k="day-click" data-cms="copy:hint_day_click">Click for day</span>
+      <span class="sky-h" data-k="day-hold" data-cms="copy:hint_day_hold">Press and hold for day</span>
+    </p>
+    <svg class="hold-ring" id="hold-ring" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="32" pathLength="1"/></svg>
 
     <div class="hint" id="hint" aria-hidden="true"><span>Scroll</span><i></i></div>
   </div>
@@ -276,94 +290,53 @@
     </div>
   </section>
 
-  <!-- Heritage: a drawn icon turns into its photo, then the text and photos -->
-  <section class="prop" id="home-heritage" data-prop="heritage" aria-label="Heritage">
-    <div class="prop-stage">
-      <img class="prop-photo" src="img/photos/h-night-800.webp" srcset="img/photos/h-night-800.webp 800w, img/photos/h-night-1600.webp 1600w, img/photos/h-night-2400.webp 2400w" sizes="100vw" width="2400" height="1600" alt="The lantern-lit front pavilion of Heritage at night" loading="lazy" decoding="async">
-      <svg class="prop-lines" aria-hidden="true"></svg>
-      <div class="prop-title">
-        <p class="kicker" data-cms="copy:heritage_line">Seventy years under one roof</p>
-        <div class="prop-name"><h2>Heritage</h2><a class="prop-go" href="heritage.html" target="_blank" rel="noopener">See inside Heritage<span aria-hidden="true">&#8594;</span></a></div>
-      </div>
-      <p class="prop-more" aria-hidden="true">More below<svg viewBox="0 0 14 20"><path d="M7 1v17M1.5 12.5 7 18l5.5-5.5"/></svg></p>
+  <!-- The three homes: hover a card (on a phone, scroll it up past the lower third) and its drawn icon turns into its photo; a click opens its page -->
+  <section class="homes" id="homes" aria-labelledby="homes-h">
+    <div class="homes-head reveal">
+      <p class="kicker" data-cms="copy:homes_kicker">Three homes on the estate</p>
+      <h2 id="homes-h" data-cms="copy:homes_h2">Pick the one that fits</h2>
+      <p class="homes-hint"><span class="hh-fine" data-cms="copy:homes_hint_hover">Hover over a home to light it up. Click to step inside.</span><span class="hh-touch" data-cms="copy:homes_hint_touch">Tap a home to step inside.</span></p>
     </div>
-  </section>
-  <section class="prop-body" aria-label="Heritage details">
-    <div class="prop-text reveal">
-      <p class="panel-copy" data-cms="copy:heritage_text">A tharavad is the old Kerala family house, built for generations to share. Ours is about seventy years old and renovated: push open the carved main door, walk barefoot on the cool red-oxide floor, and sit out in the pavilion as the lanterns come on over the granite seats.</p>
-      <ul class="facts"><li><b>3</b><span>bedrooms</span></li><li><b>3</b><span>bathrooms</span></li><li><b>10</b><span>guests</span></li></ul>
-    </div>
-    <div class="strip-wrap reveal">
-      <div class="strip" tabindex="0" aria-label="Heritage photos. Swipe or use the arrow keys.">
-        <figure class="snap"><img src="img/photos/h-front-800.webp" srcset="img/photos/h-front-800.webp 800w, img/photos/h-front-1600.webp 1600w, img/photos/h-front-2400.webp 2400w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="2400" height="1600" alt="Heritage from the stone forecourt: veranda, pavilion and bedroom wing" loading="lazy" decoding="async"><figcaption>Front</figcaption></figure>
-        <figure class="snap"><img src="img/photos/h-pavilion-800.webp" srcset="img/photos/h-pavilion-800.webp 800w, img/photos/h-pavilion-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="Inside the pavilion, looking to the carved main door" loading="lazy" decoding="async"><figcaption>Pavilion</figcaption></figure>
-        <figure class="snap"><img src="img/photos/h-veranda-800.webp" srcset="img/photos/h-veranda-800.webp 800w, img/photos/h-veranda-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="The veranda with its timber slat screen and red-oxide floor" loading="lazy" decoding="async"><figcaption>Veranda</figcaption></figure>
-        <figure class="snap"><img src="img/photos/h-back-800.webp" srcset="img/photos/h-back-800.webp 800w, img/photos/h-back-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="The back of Heritage: the campfire court and the wings mural, through the leaves" loading="lazy" decoding="async"><figcaption>Back</figcaption></figure>
-        <figure class="snap"><img src="img/photos/h-bed3-800.webp" srcset="img/photos/h-bed3-800.webp 800w, img/photos/h-bed3-1440.webp 1440w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1440" height="1080" alt="A Heritage bedroom with a double bed, timber ceiling and carved shutter window" loading="lazy" decoding="async"><figcaption>Bedroom</figcaption></figure>
-        <figure class="snap"><img src="img/photos/h-bed1-800.webp" srcset="img/photos/h-bed1-800.webp 800w, img/photos/h-bed1-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="A Heritage bedroom with a maroon wall and timber ceiling" loading="lazy" decoding="async"><figcaption>Bedroom</figcaption></figure>
-        <figure class="snap"><img src="img/photos/h-bunk-800.webp" srcset="img/photos/h-bunk-800.webp 800w, img/photos/h-bunk-1440.webp 1440w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1440" height="1080" alt="The Heritage bunk room" loading="lazy" decoding="async"><figcaption>Bunk room</figcaption></figure>
-        <figure class="snap"><img src="img/photos/h-bath-800.webp" srcset="img/photos/h-bath-800.webp 800w, img/photos/h-bath-1440.webp 1440w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1440" height="960" alt="A Heritage bathroom with a shower, tan tiles and a timber ceiling" loading="lazy" decoding="async"><figcaption>Bathroom</figcaption></figure>
-      </div>
-      <div class="strip-nav"><button type="button" class="strip-btn" data-dir="-1" aria-label="Previous photo">&#8592;</button><span class="strip-count" aria-hidden="true"></span><button type="button" class="strip-btn" data-dir="1" aria-label="Next photo">&#8594;</button></div>
-    </div>
-  </section>
-  <!-- Crater: a drawn icon turns into its photo, then the text and photos -->
-  <section class="prop" id="home-crater" data-prop="crater" aria-label="Crater">
-    <div class="prop-stage">
-      <img class="prop-photo" src="img/photos/c-fire-800.webp" srcset="img/photos/c-fire-800.webp 800w, img/photos/c-fire-1600.webp 1600w, img/photos/c-fire-2400.webp 2400w" sizes="100vw" width="2400" height="1600" alt="A campfire burning in Crater's fire-pit ring at night" loading="lazy" decoding="async">
-      <svg class="prop-lines" aria-hidden="true"></svg>
-      <div class="prop-title">
-        <p class="kicker" data-cms="copy:crater_line">Sleep in the sunken hall</p>
-        <div class="prop-name"><h2>Crater</h2><a class="prop-go" href="crater.html" target="_blank" rel="noopener">See inside Crater<span aria-hidden="true">&#8594;</span></a></div>
-      </div>
-      <p class="prop-more" aria-hidden="true">More below<svg viewBox="0 0 14 20"><path d="M7 1v17M1.5 12.5 7 18l5.5-5.5"/></svg></p>
-    </div>
-  </section>
-  <section class="prop-body" aria-label="Crater details">
-    <div class="prop-text reveal">
-      <p class="panel-copy" data-cms="copy:crater_text">Step down into the hall and you are in bed: two king beds sit on a railed sunken floor under a dark timber ceiling. Outside, the cottage has a lawn of its own under big trees, with a stone ring for an evening fire.</p>
-      <ul class="facts"><li><b>2</b><span>bedrooms</span></li><li><b>2</b><span>bathrooms</span></li><li><b>11</b><span>guests</span></li></ul>
-    </div>
-    <div class="strip-wrap reveal">
-      <div class="strip" tabindex="0" aria-label="Crater photos. Swipe or use the arrow keys.">
-        <figure class="snap"><img src="img/photos/c-lawn-800.webp" srcset="img/photos/c-lawn-800.webp 800w, img/photos/c-lawn-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="Crater's lawn and fire-pit ring through banana leaves, a woman in yellow walking across, the porch behind" loading="lazy" decoding="async"><figcaption>Lawn</figcaption></figure>
-        <figure class="snap"><img src="img/photos/c-back-800.webp" srcset="img/photos/c-back-800.webp 800w, img/photos/c-back-1600.webp 1600w, img/photos/c-back-2400.webp 2400w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="2400" height="1600" alt="The back of Crater: its porch and the round campfire ring in the lawn" loading="lazy" decoding="async"><figcaption>Back</figcaption></figure>
-        <figure class="snap"><img src="img/photos/c-porch-800.webp" srcset="img/photos/c-porch-800.webp 800w, img/photos/c-porch-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="Looking out from Crater's porch to the campfire ring and plantation" loading="lazy" decoding="async"><figcaption>From the porch</figcaption></figure>
-        <figure class="snap"><img src="img/photos/c-hall-800.webp" srcset="img/photos/c-hall-800.webp 800w, img/photos/c-hall-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="The sunken hall: two beds in a railed pit under a timber ceiling" loading="lazy" decoding="async"><figcaption>Sunken hall</figcaption></figure>
-        <figure class="snap"><img src="img/photos/c-hall2-800.webp" srcset="img/photos/c-hall2-800.webp 800w, img/photos/c-hall2-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="The sunken hall seen from above" loading="lazy" decoding="async"><figcaption>From above</figcaption></figure>
-        <figure class="snap"><img src="img/photos/c-bed2-800.webp" srcset="img/photos/c-bed2-800.webp 800w, img/photos/c-bed2-1440.webp 1440w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1440" height="960" alt="Crater's second bedroom, with an arched blue niche" loading="lazy" decoding="async"><figcaption>Bedroom</figcaption></figure>
-        <figure class="snap tall"><img src="img/photos/c-bath-800.webp" srcset="img/photos/c-bath-800.webp 800w, img/photos/c-bath-1440.webp 1440w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1440" height="2160" alt="A Crater bathroom" loading="lazy" decoding="async"><figcaption>Bathroom</figcaption></figure>
-      </div>
-      <div class="strip-nav"><button type="button" class="strip-btn" data-dir="-1" aria-label="Previous photo">&#8592;</button><span class="strip-count" aria-hidden="true"></span><button type="button" class="strip-btn" data-dir="1" aria-label="Next photo">&#8594;</button></div>
-    </div>
-  </section>
-  <!-- Beans: a drawn icon turns into its photo, then the text and photos -->
-  <section class="prop" id="home-beans" data-prop="beans" aria-label="Beans">
-    <div class="prop-stage">
-      <img class="prop-photo" src="img/photos/b-front-800.webp" srcset="img/photos/b-front-800.webp 800w, img/photos/b-front-1600.webp 1600w, img/photos/b-front-2400.webp 2400w" sizes="100vw" width="2400" height="1600" alt="Beans: two gabled two-storey blocks joined by an open link" loading="lazy" decoding="async">
-      <svg class="prop-lines" aria-hidden="true"></svg>
-      <div class="prop-title">
-        <p class="kicker" data-cms="copy:beans_line">Eight rooms, one long table</p>
-        <div class="prop-name"><h2>Beans</h2><a class="prop-go" href="beans.html" target="_blank" rel="noopener">See inside Beans<span aria-hidden="true">&#8594;</span></a></div>
-      </div>
-      <p class="prop-more" aria-hidden="true">More below<svg viewBox="0 0 14 20"><path d="M7 1v17M1.5 12.5 7 18l5.5-5.5"/></svg></p>
-    </div>
-  </section>
-  <section class="prop-body" aria-label="Beans details">
-    <div class="prop-text reveal">
-      <p class="panel-copy" data-cms="copy:beans_text">Each couple or family gets a room of its own, with a queen bed and its own bathroom. Then everyone meets at one long table, and the children run out to the slide in front. Take all eight rooms, or one floor of four.</p>
-      <ul class="facts"><li><b>8</b><span>bedrooms</span></li><li><b>8</b><span>bathrooms</span></li><li><b>16</b><span>guests</span></li></ul>
-    </div>
-    <div class="strip-wrap reveal">
-      <div class="strip" tabindex="0" aria-label="Beans photos. Swipe or use the arrow keys.">
-        <figure class="snap"><img src="img/photos/b-setting-800.webp" srcset="img/photos/b-setting-800.webp 800w, img/photos/b-setting-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="Beans among arecanut palms, with the play area in front" loading="lazy" decoding="async"><figcaption>In its setting</figcaption></figure>
-        <figure class="snap"><img src="img/photos/b-night-800.webp" srcset="img/photos/b-night-800.webp 800w, img/photos/b-night-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="Beans lit up at night" loading="lazy" decoding="async"><figcaption>At night</figcaption></figure>
-        <figure class="snap"><img src="img/photos/b-room1-800.webp" srcset="img/photos/b-room1-800.webp 800w, img/photos/b-room1-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="A Beans room with a slatted green wall panel" loading="lazy" decoding="async"><figcaption>Room</figcaption></figure>
-        <figure class="snap"><img src="img/photos/b-room2-800.webp" srcset="img/photos/b-room2-800.webp 800w, img/photos/b-room2-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="A Beans room with a textured green wall" loading="lazy" decoding="async"><figcaption>Room</figcaption></figure>
-        <figure class="snap"><img src="img/photos/b-sitout-800.webp" srcset="img/photos/b-sitout-800.webp 800w, img/photos/b-sitout-1600.webp 1600w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1600" height="1067" alt="A ground-floor sit-out at night under pendant lamps" loading="lazy" decoding="async"><figcaption>Sit-out</figcaption></figure>
-        <figure class="snap tall"><img src="img/photos/b-bath-800.webp" srcset="img/photos/b-bath-800.webp 800w, img/photos/b-bath-1440.webp 1440w" sizes="(min-width: 900px) min(51vw, 840px), 87vw" width="1440" height="2560" alt="A Beans en-suite bathroom" loading="lazy" decoding="async"><figcaption>Bathroom</figcaption></figure>
-      </div>
-      <div class="strip-nav"><button type="button" class="strip-btn" data-dir="-1" aria-label="Previous photo">&#8592;</button><span class="strip-count" aria-hidden="true"></span><button type="button" class="strip-btn" data-dir="1" aria-label="Next photo">&#8594;</button></div>
+    <div class="homes-grid">
+    <article class="home-card prop reveal" id="home-heritage" data-prop="heritage">
+      <a class="home-link" href="heritage.html" draggable="false">
+        <div class="home-media prop-stage">
+          <img class="prop-photo" src="img/photos/h-night-800.webp" srcset="img/photos/h-night-800.webp 800w, img/photos/h-night-1600.webp 1600w, img/photos/h-night-2400.webp 2400w" sizes="(min-width: 900px) 33vw, 100vw" width="2400" height="1600" alt="The lantern-lit front pavilion of Heritage at night" loading="lazy" decoding="async">
+          <svg class="prop-lines" aria-hidden="true"></svg>
+        </div>
+        <div class="home-info">
+          <h3>Heritage</h3>
+          <p class="home-line" data-cms="copy:heritage_line">Seventy years under one roof</p>
+          <ul class="facts"><li><b>3</b><span>bedrooms</span></li><li><b>3</b><span>bathrooms</span></li><li><b>10</b><span>guests</span></li></ul>
+        </div>
+      </a>
+    </article>
+    <article class="home-card prop reveal" id="home-crater" data-prop="crater">
+      <a class="home-link" href="crater.html" draggable="false">
+        <div class="home-media prop-stage">
+          <img class="prop-photo" src="img/photos/c-fire-800.webp" srcset="img/photos/c-fire-800.webp 800w, img/photos/c-fire-1600.webp 1600w, img/photos/c-fire-2400.webp 2400w" sizes="(min-width: 900px) 33vw, 100vw" width="2400" height="1600" alt="A campfire burning in Crater's fire-pit ring at night" loading="lazy" decoding="async">
+          <svg class="prop-lines" aria-hidden="true"></svg>
+        </div>
+        <div class="home-info">
+          <h3>Crater</h3>
+          <p class="home-line" data-cms="copy:crater_line">Sleep in the sunken hall</p>
+          <ul class="facts"><li><b>2</b><span>bedrooms</span></li><li><b>2</b><span>bathrooms</span></li><li><b>11</b><span>guests</span></li></ul>
+        </div>
+      </a>
+    </article>
+    <article class="home-card prop reveal" id="home-beans" data-prop="beans">
+      <a class="home-link" href="beans.html" draggable="false">
+        <div class="home-media prop-stage">
+          <img class="prop-photo" src="img/photos/b-front-800.webp" srcset="img/photos/b-front-800.webp 800w, img/photos/b-front-1600.webp 1600w, img/photos/b-front-2400.webp 2400w" sizes="(min-width: 900px) 33vw, 100vw" width="2400" height="1600" alt="Beans: two gabled two-storey blocks joined by an open link" loading="lazy" decoding="async">
+          <svg class="prop-lines" aria-hidden="true"></svg>
+        </div>
+        <div class="home-info">
+          <h3>Beans</h3>
+          <p class="home-line" data-cms="copy:beans_line">Eight rooms, one long table</p>
+          <ul class="facts"><li><b>8</b><span>bedrooms</span></li><li><b>8</b><span>bathrooms</span></li><li><b>16</b><span>guests</span></li></ul>
+        </div>
+      </a>
+    </article>
     </div>
   </section>
 
@@ -372,7 +345,7 @@
     <div class="amenities-text reveal">
       <p class="kicker" data-cms="copy:amen_kicker">Shared by the three homes</p>
       <h2 data-cms="copy:amen_h2">Amenities</h2>
-      <ul class="amen"><li data-cms="copy:amenities.0">Pool, open 9 am to 10 pm and lit at night</li><li data-cms="copy:amenities.1">Campfire on request</li><li data-cms="copy:amenities.2">Barbecue on request</li><li data-cms="copy:amenities.3">Home-cooked vegetarian breakfast on request</li><li data-cms="copy:amenities.4">Walks through the plantation</li><li data-cms="copy:amenities.5">Children's play area and court</li><li data-cms="copy:amenities.6">Wifi</li><li data-cms="copy:amenities.7">Hot water</li><li data-cms="copy:amenities.8">Free parking</li><li data-cms="copy:amenities.9">Caretaker on site round the clock</li><li data-cms="copy:amenities.10">Board games</li><li data-cms="copy:amenities.11">Kitchen for light cooking</li></ul>
+      <ul class="amen" data-cms-list="copy:amenities"><li data-cms="copy:amenities.0">Pool, open 9 am to 10 pm and lit at night</li><li data-cms="copy:amenities.1">Campfire on request</li><li data-cms="copy:amenities.2">Barbecue on request</li><li data-cms="copy:amenities.3">Home-cooked vegetarian breakfast on request</li><li data-cms="copy:amenities.4">Walks through the plantation</li><li data-cms="copy:amenities.5">Children's play area and court</li><li data-cms="copy:amenities.6">Wifi</li><li data-cms="copy:amenities.7">Hot water</li><li data-cms="copy:amenities.8">Free parking</li><li data-cms="copy:amenities.9">Caretaker on site round the clock</li><li data-cms="copy:amenities.10">Board games</li><li data-cms="copy:amenities.11">Kitchen for light cooking</li></ul>
       <p class="note">No air conditioning. No pets. Check-in from 12 pm, check-out by 10 am.</p>
     </div>
     <figure class="frame amenities-photo reveal" data-parallax-inner=".1"><img class="frame-img" src="img/photos/pool-day-800.webp" srcset="img/photos/pool-day-800.webp 800w, img/photos/pool-day-1600.webp 1600w" sizes="(min-width: 900px) 44vw, 100vw" width="1600" height="1240" alt="The swimming pool with Heritage's tiled roofs and palms behind" loading="lazy" decoding="async"></figure>
@@ -405,14 +378,14 @@
       <a class="link" href="https://www.google.com/maps/search/?api=1&query=Caffeine+Villas%2C+Varadoor%2C+Kaniyambetta%2C+Wayanad" target="_blank" rel="noopener">Open in Google Maps</a>
     </div>
     <div class="around-list">
-      <div class="area"><h3 class="reveal"><b>North</b>Mananthavady and the Kabini</h3><ol class="places" start="1"><li class="reveal" data-i="1"><span class="pl-n">1</span><span class="pl-name">Panamaram<small>A small town on the Kabini river, the closest to the estate.</small></span><span class="pl-d"><b>7 km</b><small>about 15 min</small></span></li><li class="reveal" data-i="2"><span class="pl-n">2</span><span class="pl-name">Mananthavady<small>The main town of north Wayanad.</small></span><span class="pl-d"><b>20 km</b><small>about 30 min</small></span></li><li class="reveal" data-i="3"><span class="pl-n">3</span><span class="pl-name">Kuruvadweep<small>Forested river islands on the Kabini.</small></span><span class="pl-d"><b>21 km</b><small>about 45 min</small></span></li><li class="reveal" data-i="4"><span class="pl-n">4</span><span class="pl-name">Thirunelli Temple<small>An ancient temple in the Brahmagiri hills.</small></span><span class="pl-d"><b>37 km</b><small>about 1 hr 10 min</small></span></li><li class="reveal" data-i="5"><span class="pl-n">5</span><span class="pl-name">Tholpetty<small>A wildlife sanctuary in the north, with jeep safaris.</small></span><span class="pl-d"><b>39 km</b><small>about 1 hr</small></span></li></ol></div>
-      <div class="area"><h3 class="reveal"><b>East</b>Sulthan Bathery and Muthanga</h3><ol class="places" start="6"><li class="reveal" data-i="6"><span class="pl-n">6</span><span class="pl-name">Sulthan Bathery<small>A busy market town with an old Jain temple.</small></span><span class="pl-d"><b>22 km</b><small>about 30 min</small></span></li><li class="reveal" data-i="7"><span class="pl-n">7</span><span class="pl-name">Muthanga<small>A wildlife sanctuary towards Mysuru, with jeep safaris.</small></span><span class="pl-d"><b>35 km</b><small>about 55 min</small></span></li></ol></div>
-      <div class="area"><h3 class="reveal"><b>South-east</b>Ambalavayal, its caves and falls</h3><ol class="places" start="8"><li class="reveal" data-i="8"><span class="pl-n">8</span><span class="pl-name">Karapuzha Dam<small>A wide earth dam with gardens and boating.</small></span><span class="pl-d"><b>17 km</b><small>about 30 min</small></span></li><li class="reveal" data-i="9"><span class="pl-n">9</span><span class="pl-name">Wayanad Heritage Museum<small>Tribal artefacts and old sculpture, at Ambalavayal.</small></span><span class="pl-d"><b>18 km</b><small>about 25 min</small></span></li><li class="reveal" data-i="10"><span class="pl-n">10</span><span class="pl-name">Edakkal Caves<small>A climb up to rock shelters with prehistoric carvings.</small></span><span class="pl-d"><b>21 km</b><small>about 35 min</small></span></li><li class="reveal" data-i="11"><span class="pl-n">11</span><span class="pl-name">Meenmutty Falls<small>A tall waterfall at the end of a forest trek.</small></span><span class="pl-d"><b>34 km</b><small>about 45 min</small></span></li></ol></div>
-      <div class="area"><h3 class="reveal"><b>South</b>Kalpetta, Meppadi and Chembra</h3><ol class="places" start="12"><li class="reveal" data-i="12"><span class="pl-n">12</span><span class="pl-name">Kalpetta<small>The district headquarters and main town.</small></span><span class="pl-d"><b>16 km</b><small>about 25 min</small></span></li><li class="reveal" data-i="13"><span class="pl-n">13</span><span class="pl-name">Soochipara Falls<small>A three-tiered waterfall at the end of a forest walk.</small></span><span class="pl-d"><b>39 km</b><small>about 1 hr 15 min</small></span></li><li class="reveal" data-i="14"><span class="pl-n">14</span><span class="pl-name">Chembra Peak<small>Wayanad's highest peak: a day trek past a heart-shaped lake.</small></span><span class="pl-d"><b>39 km</b><small>about 1 hr 20 min</small></span></li></ol></div>
-      <div class="area"><h3 class="reveal"><b>West and south-west</b>Banasura, Vythiri and the ghat</h3><ol class="places" start="15"><li class="reveal" data-i="15"><span class="pl-n">15</span><span class="pl-name">Banasura Sagar Dam<small>A large earth dam under the Banasura hills, with boating.</small></span><span class="pl-d"><b>25 km</b><small>about 50 min</small></span></li><li class="reveal" data-i="16"><span class="pl-n">16</span><span class="pl-name">Pookode Lake<small>A freshwater lake ringed by forest, with boating.</small></span><span class="pl-d"><b>28 km</b><small>about 45 min</small></span></li><li class="reveal" data-i="17"><span class="pl-n">17</span><span class="pl-name">Lakkidi View Point<small>The view down the ghat road, at the edge of Wayanad.</small></span><span class="pl-d"><b>31 km</b><small>about 50 min</small></span></li></ol></div>
+      <div class="area"><h3 class="reveal"><b>North</b>Mananthavady and the Kabini</h3><ol class="places" start="1" data-cms-places="North"><li class="reveal" data-i="1" data-cms-record="places:places.0"><span class="pl-n">1</span><span class="pl-name">Panamaram<small>A small town on the Kabini river, the closest to the estate.</small></span><span class="pl-d"><b>7 km</b><small>about 15 min</small></span></li><li class="reveal" data-i="2" data-cms-record="places:places.1"><span class="pl-n">2</span><span class="pl-name">Mananthavady<small>The main town of north Wayanad.</small></span><span class="pl-d"><b>20 km</b><small>about 30 min</small></span></li><li class="reveal" data-i="3" data-cms-record="places:places.2"><span class="pl-n">3</span><span class="pl-name">Kuruvadweep<small>Forested river islands on the Kabini.</small></span><span class="pl-d"><b>21 km</b><small>about 45 min</small></span></li><li class="reveal" data-i="4" data-cms-record="places:places.3"><span class="pl-n">4</span><span class="pl-name">Thirunelli Temple<small>An ancient temple in the Brahmagiri hills.</small></span><span class="pl-d"><b>37 km</b><small>about 1 hr 10 min</small></span></li><li class="reveal" data-i="5" data-cms-record="places:places.4"><span class="pl-n">5</span><span class="pl-name">Tholpetty<small>A wildlife sanctuary in the north, with jeep safaris.</small></span><span class="pl-d"><b>39 km</b><small>about 1 hr</small></span></li></ol></div>
+      <div class="area"><h3 class="reveal"><b>East</b>Sulthan Bathery and Muthanga</h3><ol class="places" start="6" data-cms-places="East"><li class="reveal" data-i="6" data-cms-record="places:places.5"><span class="pl-n">6</span><span class="pl-name">Sulthan Bathery<small>A busy market town with an old Jain temple.</small></span><span class="pl-d"><b>22 km</b><small>about 30 min</small></span></li><li class="reveal" data-i="7" data-cms-record="places:places.6"><span class="pl-n">7</span><span class="pl-name">Muthanga<small>A wildlife sanctuary towards Mysuru, with jeep safaris.</small></span><span class="pl-d"><b>35 km</b><small>about 55 min</small></span></li></ol></div>
+      <div class="area"><h3 class="reveal"><b>South-east</b>Ambalavayal, its caves and falls</h3><ol class="places" start="8" data-cms-places="South-east"><li class="reveal" data-i="8" data-cms-record="places:places.7"><span class="pl-n">8</span><span class="pl-name">Karapuzha Dam<small>A wide earth dam with gardens and boating.</small></span><span class="pl-d"><b>17 km</b><small>about 30 min</small></span></li><li class="reveal" data-i="9" data-cms-record="places:places.8"><span class="pl-n">9</span><span class="pl-name">Wayanad Heritage Museum<small>Tribal artefacts and old sculpture, at Ambalavayal.</small></span><span class="pl-d"><b>18 km</b><small>about 25 min</small></span></li><li class="reveal" data-i="10" data-cms-record="places:places.9"><span class="pl-n">10</span><span class="pl-name">Edakkal Caves<small>A climb up to rock shelters with prehistoric carvings.</small></span><span class="pl-d"><b>21 km</b><small>about 35 min</small></span></li><li class="reveal" data-i="11" data-cms-record="places:places.10"><span class="pl-n">11</span><span class="pl-name">Meenmutty Falls<small>A tall waterfall at the end of a forest trek.</small></span><span class="pl-d"><b>34 km</b><small>about 45 min</small></span></li></ol></div>
+      <div class="area"><h3 class="reveal"><b>South</b>Kalpetta, Meppadi and Chembra</h3><ol class="places" start="12" data-cms-places="South"><li class="reveal" data-i="12" data-cms-record="places:places.11"><span class="pl-n">12</span><span class="pl-name">Kalpetta<small>The district headquarters and main town.</small></span><span class="pl-d"><b>16 km</b><small>about 25 min</small></span></li><li class="reveal" data-i="13" data-cms-record="places:places.12"><span class="pl-n">13</span><span class="pl-name">Soochipara Falls<small>A three-tiered waterfall at the end of a forest walk.</small></span><span class="pl-d"><b>39 km</b><small>about 1 hr 15 min</small></span></li><li class="reveal" data-i="14" data-cms-record="places:places.13"><span class="pl-n">14</span><span class="pl-name">Chembra Peak<small>Wayanad's highest peak: a day trek past a heart-shaped lake.</small></span><span class="pl-d"><b>39 km</b><small>about 1 hr 20 min</small></span></li></ol></div>
+      <div class="area"><h3 class="reveal"><b>West and south-west</b>Banasura, Vythiri and the ghat</h3><ol class="places" start="15" data-cms-places="West and south-west"><li class="reveal" data-i="15" data-cms-record="places:places.14"><span class="pl-n">15</span><span class="pl-name">Banasura Sagar Dam<small>A large earth dam under the Banasura hills, with boating.</small></span><span class="pl-d"><b>25 km</b><small>about 50 min</small></span></li><li class="reveal" data-i="16" data-cms-record="places:places.15"><span class="pl-n">16</span><span class="pl-name">Pookode Lake<small>A freshwater lake ringed by forest, with boating.</small></span><span class="pl-d"><b>28 km</b><small>about 45 min</small></span></li><li class="reveal" data-i="17" data-cms-record="places:places.16"><span class="pl-n">17</span><span class="pl-name">Lakkidi View Point<small>The view down the ghat road, at the edge of Wayanad.</small></span><span class="pl-d"><b>31 km</b><small>about 50 min</small></span></li></ol></div>
       <div class="arrive">
         <h3 class="reveal">Getting here</h3>
-        <ul class="places"><li class="reveal"><span class="pl-name">Kannur airport<small>Kannur's international airport.</small></span><span class="pl-d"><b>86 km</b><small>about 2 hr 10 min</small></span></li><li class="reveal"><span class="pl-name">Kozhikode railway station<small>Kozhikode's main railway station.</small></span><span class="pl-d"><b>88 km</b><small>about 2 hr 25 min</small></span></li><li class="reveal"><span class="pl-name">Calicut airport<small>Kozhikode's international airport, at Karipur.</small></span><span class="pl-d"><b>97 km</b><small>about 2 hr 35 min</small></span></li><li class="reveal"><span class="pl-name">Mysuru<small>Via Sulthan Bathery and Gundlupet.</small></span><span class="pl-d"><b>135 km</b><small>about 3 hr</small></span></li><li class="reveal"><span class="pl-name">Bengaluru<small>Via Mysuru.</small></span><span class="pl-d"><b>278 km</b><small>about 6 hr</small></span></li></ul>
+        <ul class="places" data-cms-places="arrival"><li class="reveal" data-cms-record="places:places.19"><span class="pl-name">Kannur airport<small>Kannur's international airport.</small></span><span class="pl-d"><b>86 km</b><small>about 2 hr 10 min</small></span></li><li class="reveal" data-cms-record="places:places.17"><span class="pl-name">Kozhikode railway station<small>Kozhikode's main railway station.</small></span><span class="pl-d"><b>88 km</b><small>about 2 hr 25 min</small></span></li><li class="reveal" data-cms-record="places:places.18"><span class="pl-name">Calicut airport<small>Kozhikode's international airport, at Karipur.</small></span><span class="pl-d"><b>97 km</b><small>about 2 hr 35 min</small></span></li><li class="reveal" data-cms-record="places:places.20"><span class="pl-name">Mysuru<small>Via Sulthan Bathery and Gundlupet.</small></span><span class="pl-d"><b>135 km</b><small>about 3 hr</small></span></li><li class="reveal" data-cms-record="places:places.21"><span class="pl-name">Bengaluru<small>Via Mysuru.</small></span><span class="pl-d"><b>278 km</b><small>about 6 hr</small></span></li></ul>
       </div>
       <p class="note reveal">Distances are by road from the estate. Driving times are for a clear road, so allow a little more.</p>
     </div>
@@ -429,10 +402,10 @@
       </div>
       <div class="reach-wrap reveal">
         <ul class="reach">
-          <li><span>WhatsApp</span><a href="https://api.whatsapp.com/send?phone=919108121723" target="_blank" rel="noopener">+91 91081 21723</a></li>
-          <li><span>Phone</span><a href="tel:+919108121723">+91 91081 21723</a></li>
-          <li><span>Email</span><a href="mailto:caffeinevilla@gmail.com">caffeinevilla@gmail.com</a></li>
-          <li><span>Instagram</span><a href="https://www.instagram.com/caffeine_villa/" target="_blank" rel="noopener">@caffeine_villa</a></li>
+          <li><span>WhatsApp</span><a href="https://api.whatsapp.com/send?phone=919108121723" target="_blank" rel="noopener" data-cms="site:contact.phone">+91 91081 21723</a></li>
+          <li><span>Phone</span><a href="tel:+919108121723" data-cms="site:contact.phone">+91 91081 21723</a></li>
+          <li><span>Email</span><a href="mailto:caffeinevilla@gmail.com" data-cms="site:contact.email">caffeinevilla@gmail.com</a></li>
+          <li><span>Instagram</span><a href="https://www.instagram.com/caffeine_villa/" target="_blank" rel="noopener">@<span data-cms="site:contact.instagram">caffeine_villa</span></a></li>
           <li><span>Find us</span><a href="https://www.google.com/maps/search/?api=1&query=Caffeine+Villas%2C+Varadoor%2C+Kaniyambetta%2C+Wayanad" target="_blank" rel="noopener">Caffeine Villa Road, Varadoor, Kaniyambetta, Wayanad, Kerala 673591</a></li>
         </ul>
       </div>
@@ -450,17 +423,17 @@
   <a class="dock-i" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 3.5l8.5 7.5"/><path d="M5.5 9.6V20h13V9.6"/><path d="M10 20v-5.5h4V20"/></svg><span>Home</span></a>
   <a class="dock-i" href="#amenities"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h11v4.5A4.5 4.5 0 0 1 11.5 19h-2A4.5 4.5 0 0 1 5 14.5z"/><path d="M16 11h1.6a2.4 2.4 0 0 1 0 4.8H16"/><path d="M8.5 3.5v3M12.5 3.5v3"/></svg><span>Amenities</span></a>
   <div class="dock-mid">
-    <div class="dock-pick" id="dock-pick"><a class="pick" href="#home-heritage" data-prop="heritage"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M8 46 50 14l42 32M8 46h84M30 46v38M36 46v38M64 46v38M70 46v38M22 84h56M40 90h20M44 84V60h12v24"/><path d="M19 46v6M81 46v6"/><path class="lit" d="M15 55h8l1.500 4-2 8h-7l-2-8zM77 55h8l1.500 4-2 8h-7l-2-8z"/></svg><span>Heritage</span></a><a class="pick" href="#home-crater" data-prop="crater"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M63.500 22.600A36 36 0 1 1 36.500 22.600M63.200 29A30 30 0 1 1 36.800 29"/><ellipse cx="50" cy="72" rx="12" ry="3.600"/><path class="lit" d="M50 8c7 20 13 38 9 52-2 8-5 12-9 12s-7-4-9-12c-4-14 2-32 9-52z"/></svg><span>Crater</span></a><a class="pick" href="#home-beans" data-prop="beans"><svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="30" cy="50" rx="17" ry="28" transform="rotate(-8 30 50)"/><path d="M30 24c9 14-9 38 0 52" transform="rotate(-8 30 50)"/><ellipse cx="70" cy="50" rx="17" ry="28" transform="rotate(8 70 50)"/><path d="M70 24c9 14-9 38 0 52" transform="rotate(8 70 50)"/></svg><span>Beans</span></a></div>
-    <a class="dock-homes" href="#home-heritage" role="button" aria-expanded="false" aria-controls="dock-pick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 20v-8.4L12 7.8l3.8 3.8V20"/><path d="M2.5 20v-5.4l2.9-2.9 2.8 2.8"/><path d="M21.500 20v-5.4l-2.9-2.9-2.8 2.800"/><path d="M1.500 20h21"/></svg><span>Homes</span></a>
+    <div class="dock-pick" id="dock-pick"><a class="pick" href="heritage.html"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M8 46 50 14l42 32M8 46h84M30 46v38M36 46v38M64 46v38M70 46v38M22 84h56M40 90h20M44 84V60h12v24"/><path d="M19 46v6M81 46v6"/><path class="lit" d="M15 55h8l1.500 4-2 8h-7l-2-8zM77 55h8l1.500 4-2 8h-7l-2-8z"/></svg><span>Heritage</span></a><a class="pick" href="crater.html"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M63.500 22.600A36 36 0 1 1 36.500 22.600M63.200 29A30 30 0 1 1 36.800 29"/><ellipse cx="50" cy="72" rx="12" ry="3.600"/><path class="lit" d="M50 8c7 20 13 38 9 52-2 8-5 12-9 12s-7-4-9-12c-4-14 2-32 9-52z"/></svg><span>Crater</span></a><a class="pick" href="beans.html"><svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="30" cy="50" rx="17" ry="28" transform="rotate(-8 30 50)"/><path d="M30 24c9 14-9 38 0 52" transform="rotate(-8 30 50)"/><ellipse cx="70" cy="50" rx="17" ry="28" transform="rotate(8 70 50)"/><path d="M70 24c9 14-9 38 0 52" transform="rotate(8 70 50)"/></svg><span>Beans</span></a></div>
+    <a class="dock-homes" href="#homes" role="button" aria-expanded="false" aria-controls="dock-pick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 20v-8.4L12 7.8l3.8 3.8V20"/><path d="M2.5 20v-5.4l2.9-2.9 2.8 2.8"/><path d="M21.500 20v-5.4l-2.9-2.9-2.8 2.800"/><path d="M1.500 20h21"/></svg><span>Homes</span></a>
   </div>
   <a class="dock-i" href="#around"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="m15.6 8.4-2.100 5.100-5.100 2.100 2.100-5.100z"/></svg><span>Around</span></a>
   <a class="dock-i" href="#contact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11.500H10L5.500 20v-3.500H4z"/><path d="M8 9.500h8M8 12.500h5"/></svg><span>Contact</span></a>
 </nav>
 
+<script type="module" src="js/smooth.js"></script>
 <script type="module" src="js/main.js"></script>
 <script type="module" src="js/content.js"></script>
 <script type="module" src="js/properties.js"></script>
-<script type="module" src="js/stops.js"></script>
 <script type="module" src="js/nav.js"></script>
 <script type="module" src="js/reviews.js"></script>
 </body>

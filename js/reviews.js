@@ -129,7 +129,7 @@ function roll(band, list) {
       }
       draw(now / 1000);
     }
-    requestAnimationFrame(tick);
+    raf = seen ? requestAnimationFrame(tick) : 0;                                  // off screen: no frames at all
   }
 
   // ---------- "Read more": the whole of a long review, opened over the page ----------
@@ -168,8 +168,11 @@ function roll(band, list) {
   band.addEventListener('pointerleave', () => { held = false; set(); });
   band.addEventListener('touchstart', () => { held = true; set(); }, { passive: true });
   band.addEventListener('touchend', () => { setTimeout(() => { held = false; set(); }, 900); }, { passive: true });
-  new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; }).observe(band);
-  requestAnimationFrame(tick);
+  let raf = 0;
+  new IntersectionObserver(es => {
+    seen = es[es.length - 1].isIntersecting;
+    if (seen && !raf) raf = requestAnimationFrame(tick);
+  }).observe(band);
   window.__reviews = { get state() { return { rows: rows.length, cards: rows.map(r => r.track.children.length), offs: rows.map(r => +r.off.toFixed(1)), speed: +speed.toFixed(2), seen,
     cut: rows.map(r => [...r.track.children].filter(c => !c.hasAttribute('aria-hidden') && c.classList.contains('cut')).length) }; } };   // for checking from the console
 }

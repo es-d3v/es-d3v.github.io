@@ -25,11 +25,17 @@ robots.txt, sitemap.xml    for search engines (the sitemap is in the live reposi
 site.webmanifest           name, colours and icons for "add to home screen"
 .nojekyll                  tells GitHub Pages to serve the files untouched
 
-css/                       styles: tokens (colours, fonts), main (opening), content (main page), tour (home pages), gallery
+css/                       styles: tokens (colours, fonts), main (opening), content (main page), tour (home pages), gallery, scroll
 js/                        scripts, plain ES modules, no bundler
-  main.js                  the opening: the photo pours into the logo as the page is scrolled
-  properties.js            each home's icon turning into its photo
-  lock.js, stops.js        hold the scroll while an animation plays
+  main.js                  the opening: the loader, the logo opening out into the day photo, the day and night switch
+                           (to check it: ?nv=0..1 freezes the day and night change; ?spot=0 turns the spotlight off,
+                           ?spot=x,y freezes it there (fractions of the photo), ?spotgl=0 draws it without WebGL)
+  spotlight.js             desktop only: the other photo (night by day, day by night) shown round the mouse pointer
+  progress.js              what the loader counts (requests done, data received) and its coffee beans
+  properties.js            each home's icon turning into its photo (the cards on the main page: on hover, or on a phone as
+                           the card scrolls up past the lower third; the intro on a home page)
+  smooth.js                smooth wheel scrolling, and the glide to a section
+  lock.js                  holds the scroll while a home page's intro plays
   nav.js, tournav.js       the bottom navigation (main page, home pages)
   tour.js, loader.js       the film player and the loader on the home pages
   gallery.js               the full photo gallery on the home pages
@@ -54,15 +60,19 @@ tools/                     the generators and the words they print (see below)
 **Generated: do not edit these by hand, the next rebuild overwrites them:**
 - `heritage.html`, `crater.html`, `beans.html`, whole files.
 - `index.html`: everything from `<main id="top">` to the end, and in the `<head>` the title, the descriptions, the
-  `robots` tag, the Open Graph tags, the structured data, and the two lines under the logo (`.welcome`).
+  `robots` tag, the Open Graph tags, the structured data, the two welcome lines (`.welcome`) and the four day and night hints (`.sky-h`).
   The rest of the top of `index.html` (the header, the opening section) is edited by hand.
 
 ## Changing the words
 
-Every sentence on the site is in two files:
+The site admin (`admin/`, kept outside this repository) edits these files on the pages themselves and saves them as a
+pull request; `.github/workflows/rebuild-pages.yml` then rebuilds the pages on that branch. The parts it may change are
+marked in the pages with `data-cms...` attributes; leave those in place. By hand, every sentence on the site is in two
+files:
 
 - `tools/copy.json`: the main page. Title and descriptions, the lines under the logo, the estate text, each home's line
-  and paragraph, amenities, the "Around" headings, the contact line.
+  (on its card) and paragraph (shown on the home's own page), amenities, the "Around" headings, the contact line. A
+  card's numbers (bedrooms, bathrooms, guests) are the `facts` in `HOMES`, in `build_content.py`.
 - `tools/tours.json`: the three home pages. For each home: `title` and `desc` (search and link previews), `peek`, and
   the `parts` of its film. Each part has a `name`, a `head` (the line over the film), `chips` (short facts) and
   `points` (the details). Then `included` and `know` (the "Good to know" list). `clips` and `poster` describe how the
@@ -77,12 +87,19 @@ python tools/serve.py 8123 .     # preview at http://localhost:8123/
 ```
 
 `build_content.py` needs only Python 3.12 or later. `build_tour.py` also needs `pip install opencv-python numpy pillow`
-(it reads each film to find where its parts start). Run `build_tour.py` first: the main page links to the pages that exist.
+(it reads each film to find where its parts start, and saves them in `tools/tour-cuts.json`). When only words changed,
+`python tools/build_tour.py --text` uses the saved cuts and needs nothing installed. Run `build_tour.py` first: the main
+page links to the pages that exist.
 
 Then commit the changed JSON and the regenerated HTML together.
 
-Other things `build_content.py` holds: the three homes' facts and photos (`HOMES`), the order of places around Wayanad
-(`AREAS`), the contact details, and the structured data (`stay()`, `place()`).
+Other data files:
+- `data/site.json`: the contact details (phone, email, Instagram; the call and WhatsApp links are made from the phone)
+  and each home's photo strip (`shots`: photo name, label, alt text).
+- `data/places.json`: the places around Wayanad, each with its `area` (the compass heading it is listed under).
+
+`build_content.py` still holds the homes' facts (`HOMES`), the area order (`WAYS`) and the structured data (`stay()`,
+`place()`).
 
 ### How the words must read
 - They sell the stay, not describe the photo. "Eight rooms, one long table", not "The new building".
@@ -91,7 +108,7 @@ Other things `build_content.py` holds: the three homes' facts and photos (`HOMES
   The "Good to know" lists must keep their meaning.
 - No links to booking platforms anywhere. Guests book directly, on WhatsApp.
 - Kept exactly: the name "Caffeine Villas", "Estd. 2019", and the tagline "Where every morning is a fresh brew".
-- The small line over each home's photo does not wrap on a phone: keep it to about 28 characters.
+- The line under each home's name on its card should fit on one line on a phone: keep it to about 28 characters.
 
 ## Testimonials
 
@@ -133,7 +150,8 @@ Rules for the content:
   when photos are added or removed.
 - **Photos on the pages** are in `img/photos/` as `<name>-800.webp` and `<name>-1600.webp`, listed with their pixel
   sizes in `img/photos/manifest.json`. To use a new one, add the files and its manifest entry, then name it in
-  `build_content.py` (`HOMES`) or `tours.json` (`photo`) and rebuild.
+  `data/site.json` (`shots`) or `tours.json` (`photo`) and rebuild. Photos uploaded in the site admin arrive in
+  `admin-uploads/`, and `tools/apply_uploads.py` turns them into these files (the rebuild workflow runs it).
 - Rules: photos may be cropped, straightened, relit and cleaned of stray objects, but nothing that is not on the
   property may be added. No photos with recognisable guests, and no readable number plates.
 - The original photos and videos, and the scripts that cut them into the sizes used here, are kept by the owner and

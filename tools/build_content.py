@@ -4,10 +4,11 @@ the two lines under the logo).
 The words: tools/copy.json holds every sentence of the main page; tools/tours.json holds the homes' own pages.
 Edit the words there, then run tools/build_tour.py and this script.
 
-Order: the estate (drone photo, text) -> Heritage -> Crater -> Beans -> amenities -> around -> contact -> footer.
+Order: the estate (drone photo, text) -> the three homes -> amenities -> reviews -> around -> contact -> footer.
 Around Wayanad is built from data/places.json (distances and drive times looked up once; edit a place's note there).
-Each home opens with a pinned screen where a drawn icon turns into its photo (js/properties.js), followed by its text
-and a strip of photos to swipe through.
+The homes are one section of three cards: each card's picture is a drawn icon that turns into its photo when it is
+hovered (on a phone, when the card is scrolled up past the lower third of the screen; js/properties.js), and the whole
+card is one link to that home's own page, where its photos are. HOMES (below) is also read by tools/build_tour.py.
 
 Usage: python tools/build_content.py   (from the site folder). Do not hand-edit the <main> block; edit this file.
 """
@@ -23,9 +24,19 @@ MAN = json.load(open(os.path.join(HERE, "..", "img", "photos", "manifest.json"))
 # Every sentence on the main page is in tools/copy.json (the homes' own pages: tools/tours.json). Edit the words there.
 _amp = lambda v: v.replace("&", "&amp;") if isinstance(v, str) else [x.replace("&", "&amp;") for x in v]
 COPY = {k: _amp(v) for k, v in json.load(io.open(os.path.join(HERE, "copy.json"), encoding="utf-8")).items()}
-# Marks an element whose words come straight from one entry of copy.json, so the admin editor (admin/ beside the site
-# folder) can edit it in place and save the change back to that entry. Visitors see no difference.
-E = lambda key: f' data-cms="copy:{key}"'
+# Contact details and each home's strip of photos (edited in the site admin, or by hand)
+SITE_DATA = json.load(io.open(os.path.join(HERE, "..", "data", "site.json"), encoding="utf-8"))
+attr = lambda v: _amp(v).replace('"', "&quot;")
+
+# Marks for the site admin (admin/ beside the site folder); visitors see no difference.
+#   data-cms="<source>:<entry>"           the element's words are that entry, edited in place
+#   data-cms-list="<source>:<entry>"      a list whose items are that entry's lines: items can be added and removed
+#   data-cms-photo="site:shots.<home>.N"  a strip photo that can be replaced, with its label and alt text
+#   data-cms-record="places:places.N"     a place, edited in a small form (name, note, distance, time)
+#   data-cms-places="<area>"              the list of places of one area: a place can be added to it
+# <source> is copy (tools/copy.json), tours (tools/tours.json), places (data/places.json) or site (data/site.json).
+E = lambda key, src="copy": f' data-cms="{src}:{key}"'
+LIST = lambda key, src="copy": f' data-cms-list="{src}:{key}"'
 
 
 def srcset(name):
@@ -43,87 +54,86 @@ def img(name, alt, sizes, cls="", lazy=True):
 HOMES = [
     dict(id="heritage", name="Heritage", line=COPY["heritage_line"], photo="h-night", photo_alt="The lantern-lit front pavilion of Heritage at night",
          text=COPY["heritage_text"],
-         facts=[("3", "bedrooms"), ("3", "bathrooms"), ("10", "guests")],
-         shots=[("h-front", "Front", "Heritage from the stone forecourt: veranda, pavilion and bedroom wing"),
-                ("h-pavilion", "Pavilion", "Inside the pavilion, looking to the carved main door"),
-                ("h-veranda", "Veranda", "The veranda with its timber slat screen and red-oxide floor"),
-                ("h-back", "Back", "The back of Heritage: the campfire court and the wings mural, through the leaves"),
-                ("h-bed3", "Bedroom", "A Heritage bedroom with a double bed, timber ceiling and carved shutter window"),
-                ("h-bed1", "Bedroom", "A Heritage bedroom with a maroon wall and timber ceiling"),
-                ("h-bunk", "Bunk room", "The Heritage bunk room"),
-                ("h-bath", "Bathroom", "A Heritage bathroom with a shower, tan tiles and a timber ceiling")]),
+         facts=[("3", "bedrooms"), ("3", "bathrooms"), ("10", "guests")]),
     dict(id="crater", name="Crater", line=COPY["crater_line"], photo="c-fire", photo_alt="A campfire burning in Crater's fire-pit ring at night",
          text=COPY["crater_text"],
-         facts=[("2", "bedrooms"), ("2", "bathrooms"), ("11", "guests")],
-         shots=[("c-lawn", "Lawn", "Crater's lawn and fire-pit ring through banana leaves, a woman in yellow walking across, the porch behind"),
-                ("c-back", "Back", "The back of Crater: its porch and the round campfire ring in the lawn"),
-                ("c-porch", "From the porch", "Looking out from Crater's porch to the campfire ring and plantation"),
-                ("c-hall", "Sunken hall", "The sunken hall: two beds in a railed pit under a timber ceiling"),
-                ("c-hall2", "From above", "The sunken hall seen from above"),
-                ("c-bed2", "Bedroom", "Crater's second bedroom, with an arched blue niche"),
-                ("c-bath", "Bathroom", "A Crater bathroom")]),
+         facts=[("2", "bedrooms"), ("2", "bathrooms"), ("11", "guests")]),
     dict(id="beans", name="Beans", line=COPY["beans_line"], photo="b-front", photo_alt="Beans: two gabled two-storey blocks joined by an open link",
          text=COPY["beans_text"],
-         facts=[("8", "bedrooms"), ("8", "bathrooms"), ("16", "guests")],
-         shots=[("b-setting", "In its setting", "Beans among arecanut palms, with the play area in front"),
-                ("b-night", "At night", "Beans lit up at night"),
-                ("b-room1", "Room", "A Beans room with a slatted green wall panel"),
-                ("b-room2", "Room", "A Beans room with a textured green wall"),
-                ("b-sitout", "Sit-out", "A ground-floor sit-out at night under pendant lamps"),
-                ("b-bath", "Bathroom", "A Beans en-suite bathroom")]),
+         facts=[("8", "bedrooms"), ("8", "bathrooms"), ("16", "guests")]),
 ]
+# each home's strip of photos: (photo name, label, alt text), from data/site.json
+for _h in HOMES:
+    _h["shots"] = [(s["photo"], _amp(s["label"]), attr(s["alt"])) for s in SITE_DATA["shots"][_h["id"]]]
 
 
-def home(h):
-    cards = "\n".join(
-        f'        <figure class="snap{" tall" if MAN[n]["h"] > MAN[n]["w"] else ""}">{img(n, alt, "(min-width: 900px) min(51vw, 840px), 87vw")}<figcaption>{label}</figcaption></figure>'
-        for n, label, alt in h["shots"])
+def strip_cards(h):
+    """The figures of a home's strip of photos, marked so the admin can replace a photo or change its label."""
+    out = []
+    for i, (n, label, alt) in enumerate(h["shots"]):
+        key = "shots.%s.%d" % (h["id"], i)
+        tall = " tall" if MAN[n]["h"] > MAN[n]["w"] else ""
+        out.append(f'        <figure class="snap{tall}" data-cms-photo="site:{key}">{img(n, alt, "(min-width: 900px) min(51vw, 840px), 87vw")}'
+                   f'<figcaption{E(key + ".label", "site")}>{label}</figcaption></figure>')
+    return "\n".join(out)
+
+
+def home_card(h):
+    """A home as one card of the homes section, the whole card one link to the home's own page (the same tab): its
+    picture (a drawn icon that turns into the photo, js/properties.js), its name, its line and three numbers (bedrooms,
+    bathrooms, guests). The home's paragraph (<id>_text) is on its own page, not here.
+    The line stays editable in the site admin inside the link: the admin's editor catches the click on a data-cms element
+    before the link sees it."""
     facts = "".join(f"<li><b>{v}</b><span>{k}</span></li>" for v, k in h["facts"])
-    # a home that has its own tour page (tools/build_tour.py) gets a way in
-    has_tour = os.path.exists(os.path.join(HERE, "..", h["id"] + ".html"))
-    # it sits beside the home's name on the photo and appears once the icon has finished turning into the photo
-    tour = f'<a class="prop-go" href="{h["id"]}.html" target="_blank" rel="noopener">See inside {h["name"]}<span aria-hidden="true">&#8594;</span></a>' if has_tour else ""
-    return f'''  <!-- {h["name"]}: a drawn icon turns into its photo, then the text and photos -->
-  <section class="prop" id="home-{h["id"]}" data-prop="{h["id"]}" aria-label="{h["name"]}">
-    <div class="prop-stage">
-      {img(h["photo"], h["photo_alt"], "100vw", cls="prop-photo")}
-      <svg class="prop-lines" aria-hidden="true"></svg>
-      <div class="prop-title">
-        <p class="kicker"{E(h["id"] + "_line")}>{h["line"]}</p>
-        <div class="prop-name"><h2>{h["name"]}</h2>{tour}</div>
-      </div>
-      <p class="prop-more" aria-hidden="true">More below<svg viewBox="0 0 14 20"><path d="M7 1v17M1.5 12.5 7 18l5.5-5.5"/></svg></p>
+    page = h["id"] + ".html"
+    return f'''    <article class="home-card prop reveal" id="home-{h["id"]}" data-prop="{h["id"]}">
+      <a class="home-link" href="{page}" draggable="false">
+        <div class="home-media prop-stage">
+          {img(h["photo"], h["photo_alt"], "(min-width: 900px) 33vw, 100vw", cls="prop-photo")}
+          <svg class="prop-lines" aria-hidden="true"></svg>
+        </div>
+        <div class="home-info">
+          <h3>{h["name"]}</h3>
+          <p class="home-line"{E(h["id"] + "_line")}>{h["line"]}</p>
+          <ul class="facts">{facts}</ul>
+        </div>
+      </a>
+    </article>'''
+
+
+def homes():
+    """The three homes, side by side (one above the other on a phone)."""
+    return f'''  <!-- The three homes: hover a card (on a phone, scroll it up past the lower third) and its drawn icon turns into its photo; a click opens its page -->
+  <section class="homes" id="homes" aria-labelledby="homes-h">
+    <div class="homes-head reveal">
+      <p class="kicker"{E("homes_kicker")}>{COPY["homes_kicker"]}</p>
+      <h2 id="homes-h"{E("homes_h2")}>{COPY["homes_h2"]}</h2>
+      <p class="homes-hint"><span class="hh-fine"{E("homes_hint_hover")}>{COPY["homes_hint_hover"]}</span><span class="hh-touch"{E("homes_hint_touch")}>{COPY["homes_hint_touch"]}</span></p>
     </div>
-  </section>
-  <section class="prop-body" aria-label="{h["name"]} details">
-    <div class="prop-text reveal">
-      <p class="panel-copy"{E(h["id"] + "_text")}>{h["text"]}</p>
-      <ul class="facts">{facts}</ul>
-    </div>
-    <div class="strip-wrap reveal">
-      <div class="strip" tabindex="0" aria-label="{h["name"]} photos. Swipe or use the arrow keys.">
-{cards}
-      </div>
-      <div class="strip-nav"><button type="button" class="strip-btn" data-dir="-1" aria-label="Previous photo">&#8592;</button><span class="strip-count" aria-hidden="true"></span><button type="button" class="strip-btn" data-dir="1" aria-label="Next photo">&#8594;</button></div>
+    <div class="homes-grid">
+{chr(10).join(home_card(h) for h in HOMES)}
     </div>
   </section>'''
 
 
 AMENITIES = COPY["amenities"]
 
+
+def items(key, values, src="copy"):
+    """The <li> lines of a list, each marked as its entry."""
+    return "".join("<li%s>%s</li>" % (E("%s.%d" % (key, i), src), v) for i, v in enumerate(values))
+
 # ---------- around Wayanad: a compass of places, numbered to match the list ----------
 PLACES = json.load(io.open(os.path.join(HERE, "..", "data", "places.json"), encoding="utf-8"))
 # Places that lie the same way from the estate, and near each other, are listed together: clockwise from north, and
 # within a group in the order you reach them going out. The numbers on the compass follow the same order.
-AREAS = [("North", "Towards Mananthavady and the Kabini", ["Panamaram", "Mananthavady", "Kuruvadweep", "Thirunelli Temple", "Tholpetty"]),
-         ("East", "Towards Sulthan Bathery", ["Sulthan Bathery", "Muthanga"]),
-         ("South-east", "Around Ambalavayal", ["Karapuzha Dam", "Wayanad Heritage Museum", "Edakkal Caves", "Meenmutty Falls"]),
-         ("South", "Kalpetta and Meppadi", ["Kalpetta", "Soochipara Falls", "Chembra Peak"]),
-         ("West and south-west", "Banasura, Vythiri and the ghat", ["Banasura Sagar Dam", "Pookode Lake", "Lakkidi View Point"])]
-AREAS = [(way, sub, names) for (way, _, names), sub in zip(AREAS, COPY["area_subheads"])]
+# Each place names its area in data/places.json; within an area places keep the file's order.
+WAYS = ["North", "East", "South-east", "South", "West and south-west"]
+AREAS = [(way, sub, [p["name"] for p in PLACES["places"] if p.get("area") == way]) for way, sub in zip(WAYS, COPY["area_subheads"])]
 BY_NAME = {p["name"]: p for p in PLACES["places"]}
 LOCAL = [BY_NAME[n] for _, _, names in AREAS for n in names]
-assert {p["name"] for p in LOCAL} == {p["name"] for p in PLACES["places"] if p["kind"] != "arrival"}, "a place is missing from AREAS"
+assert {p["name"] for p in LOCAL} == {p["name"] for p in PLACES["places"] if p["kind"] != "arrival"}, "a place has no area, or an area not in WAYS"
+assert len(BY_NAME) == len(PLACES["places"]), "two places have the same name"
 ARRIVE = sorted((p for p in PLACES["places"] if p["kind"] == "arrival"), key=lambda p: p["km"])
 MAPS = "https://www.google.com/maps/search/?api=1&query=Caffeine+Villas%2C+Varadoor%2C+Kaniyambetta%2C+Wayanad"
 C, KM = 300, 9.0          # centre of the drawing and pixels per kilometre (straight-line)
@@ -165,7 +175,7 @@ def areas():
     out, first = [], 1
     for way, where, names in AREAS:
         out.append(f'<div class="area"><h3 class="reveal"><b>{way}</b>{where}</h3>'
-                   f'<ol class="places" start="{first}">{place_rows([BY_NAME[n] for n in names], True, first)}</ol></div>')
+                   f'<ol class="places" start="{first}" data-cms-places="{way}">{place_rows([BY_NAME[n] for n in names], True, first)}</ol></div>')
         first += len(names)
     return "\n      ".join(out)
 
@@ -175,6 +185,7 @@ def place_rows(places, numbered, first=1):
     for i, p in enumerate(places, first):
         n = f'<span class="pl-n">{i}</span>' if numbered else ""
         di = f' data-i="{i}"' if numbered else ""
+        di += f' data-cms-record="places:places.{PLACES["places"].index(p)}"'
         rows.append(f'<li class="reveal"{di}>{n}<span class="pl-name">{p["name"]}<small>{p["note"]}</small></span>'
                     f'<span class="pl-d"><b>{p["km"]} km</b><small>about {dur(p["min"])}</small></span></li>')
     return "".join(rows)
@@ -182,7 +193,7 @@ def place_rows(places, numbered, first=1):
 
 # ---------- the bottom nav ----------
 # Home at the left end, contact at the right, the three homes behind the button in the middle (js/nav.js opens the
-# picker; without scripts it is a plain link to the first home).
+# picker; without scripts it is a plain link to the homes section). Each home in the picker is a link to its own page.
 ICON = {
     "home": '<path d="M3.5 11 12 3.5l8.5 7.5"/><path d="M5.5 9.6V20h13V9.6"/><path d="M10 20v-5.5h4V20"/>',
     "amenities": '<path d="M5 10h11v4.5A4.5 4.5 0 0 1 11.5 19h-2A4.5 4.5 0 0 1 5 14.5z"/><path d="M16 11h1.6a2.4 2.4 0 0 1 0 4.8H16"/><path d="M8.5 3.5v3M12.5 3.5v3"/>',
@@ -203,14 +214,14 @@ HOME_ICON = {
 
 def dock():
     item = lambda href, key, label: f'<a class="dock-i" href="{href}"><svg viewBox="0 0 24 24" aria-hidden="true">{ICON[key]}</svg><span>{label}</span></a>'
-    picks = "".join(f'<a class="pick" href="#home-{h["id"]}" data-prop="{h["id"]}"><svg viewBox="0 0 100 100" aria-hidden="true">{HOME_ICON[h["id"]]}</svg><span>{h["name"]}</span></a>'
+    picks = "".join(f'<a class="pick" href="{h["id"]}.html"><svg viewBox="0 0 100 100" aria-hidden="true">{HOME_ICON[h["id"]]}</svg><span>{h["name"]}</span></a>'
                     for h in HOMES)
     return f'''<nav class="dock" id="dock" aria-label="Go to">
   {item("#top", "home", "Home")}
   {item("#amenities", "amenities", "Amenities")}
   <div class="dock-mid">
     <div class="dock-pick" id="dock-pick">{picks}</div>
-    <a class="dock-homes" href="#home-heritage" role="button" aria-expanded="false" aria-controls="dock-pick"><svg viewBox="0 0 24 24" aria-hidden="true">{ICON["homes"]}</svg><span>Homes</span></a>
+    <a class="dock-homes" href="#homes" role="button" aria-expanded="false" aria-controls="dock-pick"><svg viewBox="0 0 24 24" aria-hidden="true">{ICON["homes"]}</svg><span>Homes</span></a>
   </div>
   {item("#around", "around", "Around")}
   {item("#contact", "contact", "Contact")}
@@ -218,8 +229,11 @@ def dock():
 
 
 # ---------- contact ----------
-PHONE, MAIL, INSTA = "+91 91081 21723", "caffeinevilla@gmail.com", "caffeine_villa"
-WHATSAPP = "https://api.whatsapp.com/send?phone=919108121723"
+# from data/site.json; the phone number as written there is shown, and its digits make the call and WhatsApp links
+CONTACT = SITE_DATA["contact"]
+PHONE, MAIL, INSTA = _amp(CONTACT["phone"]), _amp(CONTACT["email"]), _amp(CONTACT["instagram"])
+TEL = "+" + re.sub(r"\D", "", CONTACT["phone"])
+WHATSAPP = "https://api.whatsapp.com/send?phone=" + TEL[1:]
 # No links to Airbnb, Booking.com or MakeMyTrip anywhere on the site (owner's decision, 2026-12-02): contact is direct.
 
 
@@ -237,14 +251,14 @@ MAIN = f'''<main id="top">
     </div>
   </section>
 
-{chr(10).join(home(h) for h in HOMES)}
+{homes()}
 
   <!-- Amenities -->
   <section class="amenities" id="amenities">
     <div class="amenities-text reveal">
       <p class="kicker"{E("amen_kicker")}>{COPY["amen_kicker"]}</p>
       <h2{E("amen_h2")}>{COPY["amen_h2"]}</h2>
-      <ul class="amen">{"".join(f"<li{E(f'amenities.{i}')}>{a}</li>" for i, a in enumerate(AMENITIES))}</ul>
+      <ul class="amen"{LIST("amenities")}>{items("amenities", AMENITIES)}</ul>
       <p class="note">No air conditioning. No pets. Check-in from 12 pm, check-out by 10 am.</p>
     </div>
     <figure class="frame amenities-photo reveal" data-parallax-inner=".1">{img("pool-day", "The swimming pool with Heritage's tiled roofs and palms behind", "(min-width: 900px) 44vw, 100vw", cls="frame-img")}</figure>
@@ -280,7 +294,7 @@ MAIN = f'''<main id="top">
       {areas()}
       <div class="arrive">
         <h3 class="reveal">Getting here</h3>
-        <ul class="places">{place_rows(ARRIVE, False)}</ul>
+        <ul class="places" data-cms-places="arrival">{place_rows(ARRIVE, False)}</ul>
       </div>
       <p class="note reveal">Distances are by road from the estate. Driving times are for a clear road, so allow a little more.</p>
     </div>
@@ -297,10 +311,10 @@ MAIN = f'''<main id="top">
       </div>
       <div class="reach-wrap reveal">
         <ul class="reach">
-          <li><span>WhatsApp</span><a href="{WHATSAPP}" target="_blank" rel="noopener">{PHONE}</a></li>
-          <li><span>Phone</span><a href="tel:+919108121723">{PHONE}</a></li>
-          <li><span>Email</span><a href="mailto:{MAIL}">{MAIL}</a></li>
-          <li><span>Instagram</span><a href="https://www.instagram.com/{INSTA}/" target="_blank" rel="noopener">@{INSTA}</a></li>
+          <li><span>WhatsApp</span><a href="{WHATSAPP}" target="_blank" rel="noopener"{E("contact.phone", "site")}>{PHONE}</a></li>
+          <li><span>Phone</span><a href="tel:{TEL}"{E("contact.phone", "site")}>{PHONE}</a></li>
+          <li><span>Email</span><a href="mailto:{MAIL}"{E("contact.email", "site")}>{MAIL}</a></li>
+          <li><span>Instagram</span><a href="https://www.instagram.com/{INSTA}/" target="_blank" rel="noopener">@<span{E("contact.instagram", "site")}>{INSTA}</span></a></li>
           <li><span>Find us</span><a href="{MAPS}" target="_blank" rel="noopener">Caffeine Villa Road, Varadoor, Kaniyambetta, Wayanad, Kerala 673591</a></li>
         </ul>
       </div>
@@ -316,10 +330,10 @@ MAIN = f'''<main id="top">
 
 {dock()}
 
+<script type="module" src="js/smooth.js"></script>
 <script type="module" src="js/main.js"></script>
 <script type="module" src="js/content.js"></script>
 <script type="module" src="js/properties.js"></script>
-<script type="module" src="js/stops.js"></script>
 <script type="module" src="js/nav.js"></script>
 <script type="module" src="js/reviews.js"></script>
 </body>
@@ -358,11 +372,11 @@ def stay():
     return [{"@type": "WebSite", "@id": SITE_URL + "#site", "url": SITE_URL, "name": "Caffeine Villas", "alternateName": "Caffeine Villa", "inLanguage": "en-IN", "publisher": {"@id": STAY_ID}},
             {"@type": "LodgingBusiness", "@id": STAY_ID, "name": "Caffeine Villas", "alternateName": "Caffeine Villa", "slogan": "Where every morning is a fresh brew", "description": plain(COPY["meta_desc"]), "url": SITE_URL,
              "image": [SITE_URL + "assets/share.jpg"] + [photo_url(h["photo"]) for h in HOMES], "logo": SITE_URL + "assets/icons/icon-512.png",
-             "telephone": "+919108121723", "email": MAIL,
+             "telephone": TEL, "email": CONTACT["email"],
              "address": {"@type": "PostalAddress", "streetAddress": "Caffeine Villa Road, Varadoor", "addressLocality": "Kaniyambetta, Wayanad",
                          "addressRegion": "Kerala", "postalCode": "673591", "addressCountry": "IN"},
              "geo": {"@type": "GeoCoordinates", "latitude": home["lat"], "longitude": home["lon"]}, "hasMap": MAPS, "containedInPlace": {"@type": "AdministrativeArea", "name": "Wayanad, Kerala"},
-             "sameAs": [f"https://www.instagram.com/{INSTA}/"], "foundingDate": "2019", "checkinTime": "12:00", "checkoutTime": "10:00",
+             "sameAs": [f"https://www.instagram.com/{CONTACT['instagram']}/"], "foundingDate": "2019", "checkinTime": "12:00", "checkoutTime": "10:00",
              "petsAllowed": False, "numberOfRooms": sum(int(h["facts"][0][0]) for h in HOMES),
              "amenityFeature": [{"@type": "LocationFeatureSpecification", "name": f, "value": True} for f in FEATURES],
              "containsPlace": [place(h) for h in HOMES]}]
@@ -370,7 +384,7 @@ def stay():
 
 def head(s):
     """Set what is above <main> in index.html: the title, the descriptions, the search and link-preview tags, the
-    structured data and the two lines under the logo."""
+    structured data, the two welcome lines and the day and night hints."""
     q = lambda v: v.replace('"', "&quot;")
     s = re.sub(r'\n  <meta name="robots"[^>]*>', "", s)
     s = re.sub(r'\n  <meta property="og:locale"[^>]*>', "", s)
@@ -383,7 +397,11 @@ def head(s):
             (r'<link rel="preload" as="image" href="img/opening/day\.webp" type="image/webp"[^>]*>',
              '<link rel="preload" as="image" href="img/opening/day.webp" type="image/webp" fetchpriority="high">'),
             (r'(<div class="welcome" id="welcome">\s*)<p class="kicker"[^>]*>.*?</p>', lambda m: f'{m.group(1)}<p class="kicker"{E("welcome_kicker")}>{COPY["welcome_kicker"]}</p>'),
-            (r'<p class="welcome-line"[^>]*>.*?</p>', lambda m: f'<p class="welcome-line"{E("welcome_line")}>{COPY["welcome_line"]}</p>'))
+            (r'<p class="welcome-line"[^>]*>.*?</p>', lambda m: f'<p class="welcome-line"{E("welcome_line")}>{COPY["welcome_line"]}</p>'),
+            # the four day and night hints (one shows at a time: by pointer type and by which photo is up)
+            *((rf'(<span class="sky-h" data-k="{k}")[^>]*>.*?</span>',
+               lambda m, key="hint_" + k.replace("-", "_"): f'{m.group(1)}{E(key)}>{COPY[key]}</span>')
+              for k in ("night-click", "night-hold", "day-click", "day-hold")))
     for pat, new in subs:
         s, n = re.subn(pat, new if callable(new) else (lambda m, new=new: new), s, count=1, flags=re.S)
         assert n == 1, pat

@@ -1,6 +1,8 @@
 // Line drawing of the Heritage house, traced over the opening photo (img/opening/day.jpg, 1264 x 688).
 // Each stroke is a polyline: [x1, y1, x2, y2, ...] in the photo's pixel coordinates.
-// Used by the "B" opening: the photo becomes this outline, then the lines rearrange into the logo.
+// Used by the opening (js/main.js): the logo's outline opens into one long line that settles on `roofline`, the top
+// of the building, and the beans break into short dashes that land on `inner`, every other line of the drawing.
+// Then the photo comes up underneath.
 
 const rect = (x1, y1, x2, y2) => [x1, y1, x2, y1, x2, y2, x1, y2, x1, y1];
 const eaveY = x => 441 + (x - 160) * (25 / 272);          // left-wing eave above the veranda
@@ -12,11 +14,20 @@ const slatsLeft = [458, 470, 482, 494, 506].map(y => [163, y, 216, y + 1]);
 const vents = [[500, 508], [524, 535], [552, 563], [582, 594], [613, 627], [662, 672]].map(([a, b]) => rect(a, 573, b, 592));
 const railing = [672, 680, 688, 696, 704].map(x => [x, 533, x, 560]);
 
+const SILHOUETTE = [[28, 468, 150, 402, 300, 338, 335, 322, 420, 336, 527, 376], [527, 376, 642, 374], [645, 374, 680, 346, 712, 392], [712, 392, 777, 422], [777, 422, 902, 366, 1105, 342]]
+  .map(s => s.join());   // strokes the roofline already covers
+
 export const LINEART = {
   w: 1264,
   h: 688,
-  // The one long line: the roof edge running the whole width of the house (left eave, pavilion eave, right eave).
-  // In the opening it lifts off and drapes itself into the outline of the logo's house.
+  // The top of the building as one open line, in two halves that both start at the pavilion's peak and run outwards.
+  // Each half is [gable, wing]: the gable is what the logo's roof becomes, the wing is what its stretched wall and floor become.
+  roofline: {
+    left:  [[680, 346, 643, 374, 527, 376], [527, 376, 420, 336, 335, 322, 300, 338, 150, 402, 28, 468]],
+    right: [[680, 346, 712, 392, 777, 422], [777, 422, 902, 366, 1105, 342, 1190, 452, 1264, 470]],
+  },
+  // The roof edge above the verandas, running the whole width of the house (left eave, pavilion eave, right eave).
+  // It is one of the inner lines.
   ribbon: [28, 468, 160, 441, 432, 466, 445, 449, 655, 424, 825, 456, 850, 469, 1190, 452],
   strokes: [
     // left wing: roof
@@ -76,3 +87,5 @@ export const LINEART = {
     [1012, 592, 1012, 603], [1005, 602, 1004, 615],
   ],
 };
+// Everything under the roofline: the veranda's roof edge and every stroke the roofline does not already cover.
+LINEART.inner = [LINEART.ribbon, ...LINEART.strokes.filter(s => !SILHOUETTE.includes(s.join()))];

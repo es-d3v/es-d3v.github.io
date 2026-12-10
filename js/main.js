@@ -1,13 +1,46 @@
-// Caffeine Villas — loader and opening scroll sequence.
-// Everything in the opening is a function of one progress value p (0..1), so any moment can be frozen:
-//   ?p=0.55        freeze the sequence at that progress (no loader)
-//   ?loader=hold   keep the loader looping
-//   ?noloader=1    skip the loader
-//   ?rm=1          force the reduced-motion path
-//   ?reveal=0.5    hold the photo coming out of the house at that progress (0..1), straight after the loader
+// Caffeine Villas — the main page's loader, opening, hero and the day and night switch.
+//
+// What happens, in order (the state is on <body> as a class and in window.__cv.state):
+//   loading   body.loading   The logo's house fills with coffee beans as the page really loads (js/progress.js).
+//   steam     body.loading   The house is full: smoke leaves the chimney and gathers into the logo's steam (1 s).
+//   play      body.opening   The opening, 6.2 s by the clock. The house outline splits at the floor and unrolls into
+//                            one long line whose ends sweep out across the screen, while the beans break into short
+//                            dashes adrift over the whole frame. The line then rises onto the roofline of the house in
+//                            the photo, the dashes land as the rest of the drawing, and the day photo comes up under
+//                            the lines. A scroll never waits for it: it finishes in 0.6 s.
+//   hero      body.opened    The day photo with the name. A click (mouse), a press and hold (touch) or the #sky
+//                            button switches between day and night. With a mouse, the other photo shows through a
+//                            soft blob that follows the pointer (js/spotlight.js). Scrolling on fades the photo and
+//                            the name out and brings the welcome lines up. This state stays for good.
+// The name, "Estd. 2019" and the tagline are one element (#title) that is on screen throughout: under the logo first
+// (pose A), then in its place on the photo (pose B).
+//
+// For the other scripts:
+//   <html class="rm">            reduced motion (the setting, or ?rm=1)
+//   <body class="cv-run">        this script has laid the page out for the first time
+//   #stage.is-night              the night photo is up
+//   document events              cv:state (detail.state), cv:opened (once, when the hero stands), cv:night (detail.night).
+//                                When there is no loader (a second visit, a link to a section, reduced motion) the hero
+//                                stands, and cv:opened fires, while this script is still starting: a script that loads
+//                                later must also look at body.opened (or __cv.state) when it starts.
+//   window.__cv                  { state, o, load, night, s, PLAY_S } and, for the old nav, { p, LOGO_P, first, logoY };
+//                                for checking: { dashes, line, nv, nvCover, spot }
+//
+// Every moment can be frozen for checking:
+//   ?noloader=1    no loader and no opening: straight to the hero
+//   ?load=0.5      the loader frozen at that progress (0..1); it never leaves
+//   ?loader=hold   the loader runs on real progress but never leaves
+//   ?open=0.5      the opening frozen at that progress (0..1); no loader
+//   ?night=1       the hero opens at night (no loader)
+//   ?nv=0.5        the hero with the day and night change frozen at that point (0 day .. 1 night; no loader)
+//   ?spot=.4,.55   the pointer's blob frozen at that place (fractions of the photo; no loader); ?spot=0 switches it off
+//   ?spotgl=0      the blob drawn by the Canvas 2D fallback
+//   ?hint=1        the day and night hint stays visible
+//   ?rm=1          the reduced-motion path
 import { LOGO_SVG } from './logo-data.js';
 import { LINEART } from './lineart-data.js';
-import { addLock } from './lock.js';
+import { createProgress, beanFill, setBean, VB, MOUTH } from './progress.js';
+import { createSpotlight } from './spotlight.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -15,83 +48,153 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const easeOut = t => 1 - Math.pow(1 - t, 3);
 const easeInOut = t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const bez = (a, c, b, t) => ({ x: (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * c.x + t * t * b.x, y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * c.y + t * t * b.y });
+const frac = x => x - Math.floor(x);
+const rnd = (i, j = 0) => frac(Math.sin((i + 1) * 12.9898 + j * 78.233) * 43758.5453);   // the same "random" numbers every time
+const token = (name, or) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || or;
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], t))).join()})`;
 
-const VB = { w: 1300, h: 1250 };          // logo viewBox
-const MOUTH = { x: 370, y: 388 };         // chimney mouth, viewBox units
-const THROAT = { x: 372, y: 640 };        // where the chimney opens into the house
-const BODY = { x: 658.5, y: 986, w: 745, h: 360 };   // solid wall block of the house silhouette (for the reveal mask)
-const PHOTO_AR = 1264 / 688;
-
+const root = document.documentElement;
 const params = new URLSearchParams(location.search);
-const fixedP = params.has('p') ? clamp(parseFloat(params.get('p'))) : null;
 const reduced = params.has('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (reduced) root.classList.add('rm');
+const num = key => (params.has(key) ? clamp(parseFloat(params.get(key)) || 0) : null);
+const fixedLoad = num('load'), fixedOpen = num('open'), fixedNv = reduced ? null : num('nv');
+// ?spot=<x>,<y>: two fractions of the photo card (on a phone that is the top half of the stage). Anything else (?spot=0 included) is not a freeze.
+const spotFreeze = (() => {
+  const m = /^\s*(\d*\.?\d+)\s*,\s*(\d*\.?\d+)\s*$/.exec(params.get('spot') || '');
+  return m ? [clamp(+m[1]), clamp(+m[2])] : null;
+})();
+const holdLoader = params.get('loader') === 'hold', hintForced = params.has('hint');
 
 const body = document.body, opening = $('#opening'), stage = $('#stage'), card = $('#card');
-const night = $('#ph-night'), title = $('#title'), welcome = $('#welcome'), hint = $('#hint');
+const day = $('#ph-day'), night = $('#ph-night'), welcome = $('#welcome');
+const title = $('#title'), h1 = $('h1', title), estd = $('.estd', title), tagline = $('.tagline', title);
 const header = $('#header'), wordmark = $('#wordmark'), slot = $('#logo-slot');
-const logo = $('#logo');
+const sky = $('#sky'), hints = $('#sky-hints'), ring = $('#hold-ring');
+const logo = $('#logo'), canvas = $('#lines'), ctx = canvas.getContext('2d');
 
 logo.innerHTML = LOGO_SVG;
 slot.innerHTML = LOGO_SVG.replace(/ (clip-path|mask)="[^"]*"/g, '').replace(/id="/g, 'data-id="');   // static copy for the header: no ids, no clips
-slot.style.opacity = 0;
-const svg = logo.querySelector('svg');
-const outline = $('#house-outline', svg), chimney = $('#chimney', svg), steam = $('#steam', svg), liquid = $('#liquid', svg);
-const steamFade = $('#steam-fade', svg);
-const beans = [...svg.querySelectorAll('.bean')].map(el => ({ el, cx: +el.dataset.cx, cy: +el.dataset.cy, rot: +el.dataset.rot, i: +el.dataset.i }));
-[...beans].sort((a, b) => b.cy - a.cy).forEach((b, k, arr) => { b.r = k / (arr.length - 1); });   // r = 0 at the floor, 1 at the roof
+const svg = $('svg', logo);
+const outline = $('#house-outline', svg), chimney = $('#chimney', svg), steam = $('#steam', svg), steamFade = $('#steam-fade', svg);
+$('#liquid', svg).setAttribute('height', 0);
+const fill = beanFill(svg), beans = fill.beans;
 
-function setBean(b, x, y, s, o) {
-  b.el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${b.rot}) scale(${s.toFixed(3)})`);
-  b.el.style.opacity = o;
-}
-// A bean travelling from the chimney mouth, down the chimney, to its place. u: 0 at the mouth, 1 at rest.
-function beanIn(b, u) {
-  if (u <= 0) return setBean(b, MOUTH.x, MOUTH.y, .3, 0);
-  const t = easeOut(clamp(u));
-  const pt = bez(MOUTH, THROAT, { x: b.cx, y: b.cy }, t);
-  setBean(b, pt.x, pt.y, lerp(.35, 1, t), clamp(u * 5));
-}
+const GOLD_MARK = token('--gold-mark', '#b0862a'), GOLD_LIGHT = token('--gold-light', '#e7d39a');
+const C_GOLD = rgb(token('--gold', '#bb9d4f')), C_LIGHT = rgb(GOLD_LIGHT), C_WHITE = [255, 255, 255];
+const HALO = '0 0 5px var(--green), 0 0 5px var(--green), 0 0 10px var(--green), 0 0 16px var(--green)';
+const PLAY_S = 6.2;                                // seconds the opening takes
+const RUSH_S = .6;                                 // seconds it takes to finish once the page is scrolled
+const STEAM_S = 1.0;                               // seconds of smoke between the full house and the opening
+const STEAM_TOP = 92, STEAM_BOTTOM = 396;          // vertical span of the steam in the logo, viewBox units
+const LAMPS = [[183, 466], [497, 477], [653, 461], [703, 440], [810, 484], [1080, 463]];   // the house's lamps, photo px
+
+let state = 'loading';       // loading | steam | play | hero
+let o = 0;                   // the opening's progress, 0..1
+let s = 0;                   // the scroll leg, 0..1: how far the page has scrolled through the pinned stretch
+let shown = 0;               // the loader's displayed progress, 0..1
+let nightOn = false, nightReady = false;
+let nv = 0, nvCover = 1;     // the day and night change, 0 (day) .. 1 (night), and the point at which night covers the whole photo
+let changing = false;        // a day and night change is running
+let spot = null;             // the pointer's blob (js/spotlight.js), made when the hero stands
+const emit = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));
+function setState(v) { state = v; emit('cv:state', { state: v }); }
+window.__cv = {
+  get state() { return state; }, get o() { return o; }, get load() { return shown; }, get night() { return nightOn; }, get s() { return s; }, PLAY_S,
+  // for checking from the console (stage px): how many dashes and the span of the places they land; where the outline's
+  // roof ends (as a fraction of each half, right then left) and where its two free ends reach when it is stretched out
+  get dashes() { return G && { n: G.D.n, x: [Math.min(...G.D.p3x), Math.max(...G.D.p3x)], y: [Math.min(...G.D.p3y), Math.max(...G.D.p3y)] }; },
+  get line() { return G && { dN: G.dN, ends: G.ends }; },
+  get nv() { return nv; }, get nvCover() { return nvCover; },
+  get spot() { return spot ? spot.state : { mode: 'off' }; },
+  // For the old bottom nav (it shows itself once p passes LOGO_P). The new nav reads state and the scroll instead.
+  get p() { return state === 'hero' && window.scrollY > window.innerHeight * .25 ? 1 : 0; }, LOGO_P: .5, first: false, logoY: 0,
+};
 
 // ---------- layout ----------
-let vw, vh, portrait, full, L, Lh, logoC, loaderC, dock;
+let vw, vh, portrait, full, L, Lh, loaderC, k, span = 0, lampPool = 0, lampMax = 0, G = null;
+let photo = { sc: 1, ox: 0, oy: 0 };               // where the photo's pixels are on the stage (object-fit: cover, 50% 62%)
+const T = { dy: 0, sA: 1, cs: 1, drop: 0 };        // the title's pose A: shift, scale, the counter-scale that keeps "Estd. 2019" readable,
+                                                   // and how far it steps down to make room when the outline stretches
 function layout() {
-  vw = stage.clientWidth; vh = stage.clientHeight; portrait = vh > vw * 1.05;
-  if (portrait) {
-    full = { x: 0, y: 0, w: vw, h: Math.round(vh * .5) };
-    L = Math.min(vw * .62, vh * .38);
-  } else {
-    full = { x: 0, y: 0, w: vw, h: vh };
-    L = Math.min(vh * .46, vw * .4);
-  }
-  Lh = L * VB.h / VB.w;
-  logoC = { x: (vw - L) / 2, y: (portrait ? vh * .7 : vh * .73) - Lh / 2 };
-  loaderC = { x: (vw - L) / 2, y: (vh - Lh) / 2 };
-  const r = slot.getBoundingClientRect();
-  dock = { x: r.left, y: r.top, s: r.width / L };
+  vw = stage.clientWidth; vh = stage.clientHeight;
+  portrait = matchMedia('(orientation: portrait)').matches;                    // the same rule as the stylesheet's portrait block
+  full = { x: 0, y: 0, w: vw, h: portrait ? Math.round(vh * .5) : vh };       // portrait: the photo takes the top half
+  L = portrait ? Math.min(vw * .62, vh * .38) : Math.min(vh * .42, vw * .4);
+  Lh = L * VB.h / VB.w; k = L / VB.w;
+  loaderC = { x: (vw - L) / 2, y: vh * (portrait ? .40 : .42) - Lh / 2 };
   logo.style.width = L + 'px';
-  layoutLines();
+  logo.style.transform = `translate(${loaderC.x}px, ${loaderC.y}px)`;
+  card.style.width = full.w + 'px'; card.style.height = full.h + 'px';
+  span = reduced ? 0 : opening.offsetHeight - window.innerHeight;
+
+  const sc = Math.max(full.w / LINEART.w, full.h / LINEART.h);
+  photo = { sc, ox: full.x + (full.w - LINEART.w * sc) * .5, oy: full.y + (full.h - LINEART.h * sc) * .62 };
+  LAMPS.forEach(([x, y], i) => {
+    card.style.setProperty(`--l${i + 1}x`, (photo.ox + x * sc).toFixed(1) + 'px');
+    card.style.setProperty(`--l${i + 1}y`, (photo.oy + y * sc).toFixed(1) + 'px');
+  });
+  lampPool = full.w * .07; lampMax = Math.hypot(full.w, full.h) * 1.2;
+  // nvCover: how far the change has run when the pools first cover the whole photo. The point of the card's edges that
+  // is furthest from any lamp must lie inside the solid part of a pool (55% of its radius). Night to day starts there.
+  let need = 0;
+  for (let i = 0; i <= 8; i++) {
+    for (const [x, y] of [[full.w * i / 8, 0], [full.w * i / 8, full.h], [0, full.h * i / 8], [full.w, full.h * i / 8]]) {
+      let near = 1e9;
+      for (const [lx, ly] of LAMPS) near = Math.min(near, Math.hypot(x - photo.ox - lx * sc, y - photo.oy - ly * sc));
+      need = Math.max(need, near);
+    }
+  }
+  const rCover = need / .55, unEase = y => (y < .5 ? Math.cbrt(y / 4) : 1 - Math.cbrt(2 * (1 - y)) / 2);   // easeInOut, backwards
+  nvCover = rCover >= lampMax ? 1 : .35 + .65 * unEase(clamp((rCover - lampPool) / (lampMax - lampPool)));
+  if (spot) spot.layout();
+
+  // The title's two poses. Pose B is where the stylesheet puts it; pose A is measured against that.
+  const was = title.style.transform;
+  title.style.transform = 'none';
+  const rem = parseFloat(getComputedStyle(root).fontSize) || 16, iw = window.innerWidth;
+  T.sA = clamp(.036 * iw, 1.5 * rem, 2.9 * rem) / parseFloat(getComputedStyle(h1).fontSize);            // the name at the size it has under a logo
+  T.cs = Math.max(10, clamp(.01 * iw, .62 * rem, .8 * rem)) / (parseFloat(getComputedStyle(estd).fontSize) * T.sA);
+  T.dy = loaderC.y + Lh + 8 - title.offsetTop;
+  // The stretched walls fall about as far below the eaves as the roof stands above them, so the ground lines lie
+  // lower than the logo's floor. The name steps down by the same amount to stay under them (less, if the screen is short).
+  const room = vh - 20 - (loaderC.y + Lh + 8 + (estd.offsetTop + estd.offsetHeight * T.cs) * T.sA);
+  T.drop = Math.round(clamp(room, 0, DROP * VB.w * k));
+  title.style.transform = was;
+
+  if (state !== 'hero') layoutLines();
 }
 
-// ---------- the opening sequence as a function of p ----------
-// The photo becomes a line drawing, and the lines flow into the logo.
-// 1. The house is drawn in gold over the night photo; the photo fades.
-// 2. One long line (the roof edge) lifts off and drapes itself into the outline of the logo's house,
-//    middle first, the two halves wrapping round until they meet at the floor. The real outline is inked in
-//    behind it as each part lands.
-// 3. Meanwhile every other line breaks into pieces that drift, swirl round the house and gather into beans.
-//    The moment a bean's pieces arrive, the real bean replaces them.
-// 4. When the house is full, the steam rises. Then the logo docks into the header.
-const canvas = $('#lines'), ctx = canvas.getContext('2d');
-const GOLD_MARK = getComputedStyle(document.documentElement).getPropertyValue('--gold-mark').trim() || '#b0862a';
-const frac = x => x - Math.floor(x);
-// scroll progress at which each stage runs; `hold` is the pause on the finished logo before it docks
-const TB = { draw: [.16, .30], fade: [.24, .36], string: [.38, .64], beans: .42, steam: [.77, .875], hold: [.875, .94], dock: .945 };
-const lockup = $('#lockup');
-const BEAN_DUR = .13;
-const STEAM_TOP = 92, STEAM_BOTTOM = 396;      // vertical span of the steam in the logo, viewBox units
-let DPR = 1, B = null, apexLen = null, wisps = null, puffSprite = null;
-
+// ---------- geometry of the opening ----------
+let DPR = 1, apexLen = null, floorLen = null, notchR = null, notchL = null, wisps = null, puffSprite = null, linesFor = '';
+function allocate(lengths, total) {                // integer counts in proportion to `lengths` that add up to exactly `total`
+  const sum = lengths.reduce((a, b) => a + b, 0);
+  const raw = lengths.map(l => l / sum * total), n = raw.map(Math.floor);
+  const left = total - n.reduce((a, b) => a + b, 0);
+  raw.map((r, i) => [r - n[i], i]).sort((a, b) => b[0] - a[0]).slice(0, left).forEach(([, i]) => n[i]++);
+  return n;
+}
+function polyLen(p) { let l = 0; for (let i = 2; i < p.length; i += 2) l += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); return l; }
+function polyAt(p, d) {
+  for (let i = 2; i < p.length; i += 2) {
+    const seg = Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+    if (d <= seg || i === p.length - 2) { const t = seg ? clamp(d / seg) : 0; return [lerp(p[i - 2], p[i], t), lerp(p[i - 1], p[i + 1], t)]; }
+    d -= seg;
+  }
+  return [p[0], p[1]];
+}
+// The part of a segment inside a box (Liang-Barsky), or null.
+function clipSeg(x1, y1, x2, y2, X0, Y0, X1, Y1) {
+  let t0 = 0, t1 = 1;
+  const dx = x2 - x1, dy = y2 - y1;
+  for (const [p, q] of [[-dx, x1 - X0], [dx, X1 - x1], [-dy, y1 - Y0], [dy, Y1 - y1]]) {
+    if (p === 0) { if (q < 0) return null; continue; }
+    const r = q / p;
+    if (p < 0) { if (r > t1) return null; if (r > t0) t0 = r; } else { if (r < t0) return null; if (r < t1) t1 = r; }
+  }
+  return [x1 + dx * t0, y1 + dy * t0, x1 + dx * t1, y1 + dy * t1];
+}
 // The two steam curls measured from the logo: for each, the centre and half-width at steps from its foot to its tip.
 function measureWisps() {
   return [...steam.querySelectorAll('path')].map(el => {
@@ -106,10 +209,10 @@ function measureWisps() {
     return { rows, hwMax: Math.max(...rows.map(r => r.hw)) };
   });
 }
-// Position on a curl at height s (0 = foot, 1 = tip; beyond 1 it carries on upward).
-function wispAt(w, s) {
-  const f = clamp(s) * (w.rows.length - 1), i = Math.min(w.rows.length - 2, Math.floor(f)), t = f - i, a = w.rows[i], b = w.rows[i + 1];
-  const over = Math.max(0, s - 1) * (w.rows[0].y - b.y);
+// Position on a curl at height h (0 = foot, 1 = tip; beyond 1 it carries on upward).
+function wispAt(w, h) {
+  const f = clamp(h) * (w.rows.length - 1), i = Math.min(w.rows.length - 2, Math.floor(f)), t = f - i, a = w.rows[i], b = w.rows[i + 1];
+  const over = Math.max(0, h - 1) * (w.rows[0].y - b.y);
   return { y: lerp(a.y, b.y, t) - over, cx: lerp(a.cx, b.cx, t), hw: lerp(a.hw, b.hw, t) };
 }
 function makePuffSprite() {
@@ -120,91 +223,110 @@ function makePuffSprite() {
   return c;
 }
 
-// Integer counts in proportion to `lengths` that add up to exactly `total`.
-function allocate(lengths, total) {
-  const sum = lengths.reduce((a, b) => a + b, 0);
-  const raw = lengths.map(l => l / sum * total), n = raw.map(Math.floor);
-  const left = total - n.reduce((a, b) => a + b, 0);
-  raw.map((r, i) => [r - n[i], i]).sort((a, b) => b[0] - a[0]).slice(0, left).forEach(([, i]) => n[i]++);
-  return n;
-}
-function polyLen(s) { let l = 0; for (let i = 2; i < s.length; i += 2) l += Math.hypot(s[i] - s[i - 2], s[i + 1] - s[i - 1]); return l; }
-function polyAt(s, d) {
-  for (let i = 2; i < s.length; i += 2) {
-    const seg = Math.hypot(s[i] - s[i - 2], s[i + 1] - s[i - 1]);
-    if (d <= seg || i === s.length - 2) { const t = seg ? clamp(d / seg) : 0; return [lerp(s[i - 2], s[i], t), lerp(s[i - 1], s[i + 1], t)]; }
-    d -= seg;
-  }
-  return [s[0], s[1]];
-}
-const mixAngle = (a, b, t) => { let d = b - a; d -= Math.PI * Math.round(d / Math.PI); return a + d * t; };   // lines have no direction
-
 function layoutLines() {
   DPR = Math.min(2, window.devicePixelRatio || 1);
+  // Built once per stage size: a resize that leaves the stage as it was (a phone's address bar sliding away while
+  // the play runs, the fonts arriving) keeps the dashes and the lines it already has.
+  const size = [vw, vh, DPR, portrait, T.drop].join();
+  if (G && size === linesFor) return;
+  linesFor = size;
   canvas.width = Math.round(vw * DPR); canvas.height = Math.round(vh * DPR);
-  const k = L / VB.w, reach = Math.min(vw, vh);
-  const centre = [loaderC.x + 658.5 * k, loaderC.y + 780 * k];          // middle of the house
-  // The drawing sits exactly where the photo shows the house (object-fit: cover, object-position 50% 62%).
-  const sc = Math.max(full.w / LINEART.w, full.h / LINEART.h);
-  const ox = full.x + (full.w - LINEART.w * sc) * .5, oy = full.y + (full.h - LINEART.h * sc) * .62;
+  const reach = Math.min(vw, vh), { sc, ox, oy } = photo, thin = vw < 700 ? 1.2 : 1.5;
+  const centre = [loaderC.x + 658.5 * k, loaderC.y + 780 * k];            // middle of the logo's house
 
-  // --- the long line -> the outline of the house
-  const K = 260, rib = LINEART.ribbon, ribLen = polyLen(rib), total = outline.getTotalLength();
-  if (apexLen == null) {                                                  // where along the outline the roof peak is
-    let top = 1e9;
-    for (let i = 0; i <= 800; i++) { const l = total * i / 800, pt = outline.getPointAtLength(l); if (pt.y < top) { top = pt.y; apexLen = l; } }
+  // --- the logo's house outline -> one long open line -> the roofline of the house in the photo.
+  // The outline is cut at the middle of the floor into two halves of 130 points, each running from the roof peak
+  // (d = 0) to its own free end on the floor (d = 1). Up to the eave's notch (d <= dN) a half is the roof; beyond it,
+  // t runs 0..1 down the wall and along the floor. Every point has three poses:
+  //   A  where it is in the logo
+  //   S  stretched: the roof stays as it is; the wall and floor unroll into a long ground line that flares out of the
+  //      notch, falls about a roof's height and sweeps to the side of the screen, above the name (which has stepped down)
+  //   B  on the photo: the roof on the pavilion's gable, the wall and floor along the wing's roof to the end of its eave
+  const total = outline.getTotalLength(), wrap = l => (l % total + total) % total;
+  if (apexLen == null) {
+    let top = 1e9, nearF = 1e9, nearR = 1e9, nearL = 1e9;
+    for (let i = 0; i <= 3200; i++) {
+      const l = total * i / 3200, pt = outline.getPointAtLength(l);
+      const dF = Math.hypot(pt.x - 657.5, pt.y - 1143.5), dR = Math.hypot(pt.x - 1008.5, pt.y - 806.5), dL = Math.hypot(pt.x - 307.5, pt.y - 806.5);
+      if (pt.y < top) { top = pt.y; apexLen = l; }                        // the roof peak
+      if (dF < nearF) { nearF = dF; floorLen = l; }                       // the middle of the floor
+      if (dR < nearR) { nearR = dR; notchR = l; }                         // the notches under the eaves, where the walls begin
+      if (dL < nearL) { nearL = dL; notchL = l; }
+    }
   }
-  const string = [];
-  for (let i = 0; i < K; i++) {
-    const q = i / (K - 1), a = polyAt(rib, ribLen * q), s = [ox + a[0] * sc, oy + a[1] * sc];
-    const pt = outline.getPointAtLength(((apexLen + (q - .5) * total) % total + total) % total);
-    const t = [loaderC.x + pt.x * k, loaderC.y + pt.y * k];
-    const d = Math.abs(q - .5) * 2;                                       // 0 at the middle, 1 at the two ends
-    let dx = t[0] - centre[0], dy = t[1] - centre[1]; const dl = Math.hypot(dx, dy) || 1;
-    const push = (.3 + .7 * d) * L * .55;                                 // the ends swing widest before wrapping in
-    string.push({ s, t, c: [(s[0] + t[0]) / 2 + dx / dl * push, (s[1] + t[1]) / 2 + dy / dl * push], d });
-  }
-
-  // --- every other line -> beans. Each bean gets its own pieces.
-  const pieces = [];
-  for (const b of [...beans].sort((x, y) => x.cx - y.cx)) {
-    const c = Math.cos(b.rot * Math.PI / 180), s = Math.sin(b.rot * Math.PI / 180), [bodyEl, slitEl] = b.el.querySelectorAll('path');
-    const at = el => d => { const p = el.getPointAtLength(d); return [loaderC.x + (b.cx + p.x * c - p.y * s) * k, loaderC.y + (b.cy + p.x * s + p.y * c) * k]; };
-    pieces.push({ b, len: bodyEl.getTotalLength(), at: at(bodyEl), min: 3 });
-    if (+b.el.dataset.size >= 44) pieces.push({ b, len: slitEl.getTotalLength(), at: at(slitEl), min: 1 });
-  }
-  const unit = pieces.reduce((a, pc) => a + pc.len, 0) / (vw < 700 ? 700 : 1100), tgt = [];
-  for (const pc of pieces) {
-    const n = Math.max(pc.min, Math.round(pc.len / unit));
-    for (let j = 0; j < n; j++) tgt.push({ a: pc.at(pc.len * j / n), b: pc.at(pc.len * (j + 1) / n), bean: pc.b });
-  }
-  const M = tgt.length, sLen = LINEART.strokes.map(polyLen), sN = allocate(sLen, M), src = [];
-  LINEART.strokes.forEach((st, i) => {
-    for (let j = 0; j < sN[i]; j++) {
-      const a = polyAt(st, sLen[i] * j / sN[i]), b = polyAt(st, sLen[i] * (j + 1) / sN[i]);
-      src.push([ox + a[0] * sc, oy + a[1] * sc, ox + b[0] * sc, oy + b[1] * sc]);
+  const H = 130, rightLen = wrap(floorLen - apexLen), leftLen = total - rightLen;
+  const W = 1091 * k, cx = loaderC.x + 658.5 * k, ground = loaderC.y + 1175 * k + T.drop, R = .46 * vw;
+  const line = new Float32Array(2 * H * 8);                               // per point: A x y, S x y, B x y, d, t
+  const dNs = [], ends = [];
+  [[1, rightLen, wrap(notchR - apexLen), LINEART.roofline.right], [-1, leftLen, wrap(apexLen - notchL), LINEART.roofline.left]].forEach(([dir, len, toNotch, [gable, wing]], h) => {
+    const dN = toNotch / len, np = outline.getPointAtLength(wrap(apexLen + dir * toNotch));
+    const nx = loaderC.x + np.x * k, ny = loaderC.y + np.y * k;           // the notch: where the ground line leaves the house
+    const q = [nx, ny, nx + dir * .07 * W, ny + .36 * W, nx + dir * .30 * (R - Math.abs(nx - cx)), ground + .05 * W, cx + dir * R, ground - .03 * W];
+    const gableLen = polyLen(gable), wingLen = polyLen(wing);
+    dNs.push(dN); ends.push([q[6], q[7]]);
+    for (let i = 0; i < H; i++) {
+      const d = i / (H - 1), t = d <= dN ? 0 : (d - dN) / (1 - dN), pt = outline.getPointAtLength(wrap(apexLen + dir * d * len));
+      const ax = loaderC.x + pt.x * k, ay = loaderC.y + pt.y * k, m = 1 - t;
+      const b0 = m * m * m, b1 = 3 * m * m * t, b2 = 3 * m * t * t, b3 = t * t * t;
+      const b = t > 0 ? polyAt(wing, wingLen * t) : polyAt(gable, gableLen * d / dN);
+      line.set([ax, ay, t > 0 ? b0 * q[0] + b1 * q[2] + b2 * q[4] + b3 * q[6] : ax, t > 0 ? b0 * q[1] + b1 * q[3] + b2 * q[5] + b3 * q[7] : ay,
+                ox + b[0] * sc, oy + b[1] * sc, d, t], (h * H + i) * 8);
     }
   });
-  // Pair pieces left to right, so the left of the drawing feeds the left of the house.
-  const so = src.map((d, i) => [(d[0] + d[2]) / 2 + (d[1] + d[3]) * .15, i]).sort((a, b) => a[0] - b[0]).map(e => e[1]);
-  for (const b of beans) {
-    const r = frac(Math.sin(b.i * 91.7) * 9973.1);
-    b.t0 = TB.beans + .04 + b.r * .14 + r * .02;                          // beans form from the floor up
-    b.done = b.t0 + .02 + BEAN_DUR;                                       // the moment the real bean takes over
+
+  // --- the beans -> short dashes -> every other line of the drawing.
+  // Each bean's outline (and its slit, on the bigger beans) is cut into pieces; each piece is a dash. The drawing is
+  // cut into as many pieces, and only where it is on screen: on a phone the wings of the house run off both edges.
+  const segs = [], ink = new Path2D();
+  for (const st of LINEART.inner) {
+    ink.moveTo(ox + st[0] * sc, oy + st[1] * sc);
+    for (let i = 2; i < st.length; i += 2) {
+      ink.lineTo(ox + st[i] * sc, oy + st[i + 1] * sc);
+      const c = clipSeg(ox + st[i - 2] * sc, oy + st[i - 1] * sc, ox + st[i] * sc, oy + st[i + 1] * sc, -24, -24, vw + 24, full.h + 24);
+      if (c && Math.hypot(c[2] - c[0], c[3] - c[1]) > .5) segs.push(c);
+    }
   }
-  const dashes = so.map((si, n) => {
-    const s = src[si], t = tgt[n];
-    const r1 = frac(Math.sin(si * 12.9898) * 43758.5453), r2 = frac(Math.sin(si * 78.233) * 12543.123), r3 = frac(Math.sin(si * 39.425) * 24634.633);
-    const p0 = [(s[0] + s[2]) / 2, (s[1] + s[3]) / 2], p3 = [(t.a[0] + t.b[0]) / 2, (t.a[1] + t.b[1]) / 2];
-    const up = -Math.PI / 2 + (r1 - .5) * 2.4, lift = (.08 + .16 * r2) * reach;                 // first it lifts off and drifts
-    const phi = Math.atan2(p3[1] - centre[1], p3[0] - centre[0]) + 1 + .7 * r3, orbit = (.55 + .4 * r1) * L;   // then it swings round the house
-    return {
-      order: .12 + .88 * si / M, bean: t.bean, dd: r2 * .02,
-      p0, c1: [p0[0] + Math.cos(up) * lift, p0[1] + Math.sin(up) * lift], c2: [centre[0] + Math.cos(phi) * orbit, centre[1] + Math.sin(phi) * orbit], p3,
-      a0: Math.atan2(s[3] - s[1], s[2] - s[0]), a1: Math.atan2(t.b[1] - t.a[1], t.b[0] - t.a[0]),
-      sh: Math.hypot(s[2] - s[0], s[3] - s[1]) / 2, th: Math.hypot(t.b[0] - t.a[0], t.b[1] - t.a[1]) / 2, s,
-    };
+  const paths = [];
+  for (const b of [...beans].sort((x, y) => x.cx - y.cx)) {              // left to right, as the drawing's pieces are taken below
+    b.tb = .08 + (1 - b.r) * .14 + rnd(b.i, 1) * .02;                     // when this bean breaks up: the roof first, the floor by .24
+    const [bodyEl, slitEl] = b.el.querySelectorAll('path');
+    paths.push({ b, el: bodyEl, len: bodyEl.getTotalLength(), min: 3 });
+    if (b.size >= 44 && slitEl) paths.push({ b, el: slitEl, len: slitEl.getTotalLength(), min: 1 });
+  }
+  const unit = paths.reduce((a, p) => a + p.len, 0) / (vw < 700 ? 650 : 1100);
+  for (const p of paths) p.n = Math.max(p.min, Math.round(p.len / unit));
+  const M = paths.reduce((a, p) => a + p.n, 0), to = [];
+  allocate(segs.map(c => Math.hypot(c[2] - c[0], c[3] - c[1])), M).forEach((n, i) => {
+    const c = segs[i];
+    for (let j = 0; j < n; j++) to.push([lerp(c[0], c[2], j / n), lerp(c[1], c[3], j / n), lerp(c[0], c[2], (j + 1) / n), lerp(c[1], c[3], (j + 1) / n)]);
   });
+  to.sort((a, b) => (a[0] + a[2] + (a[1] + a[3]) * .15) - (b[0] + b[2] + (b[1] + b[3]) * .15));   // the left of the house feeds the left of the drawing
+  const arr = () => new Float32Array(M);
+  const D = { n: M, p0x: arr(), p0y: arr(), c1x: arr(), c1y: arr(), c2x: arr(), c2y: arr(), p3x: arr(), p3y: arr(),   // the flight: a cubic curve
+              ax: arr(), ay: arr(), bx: arr(), by: arr(),                 // the two ends of the piece of the drawing it becomes
+              a0: arr(), a1: arr(), sh: arr(), th: arr(),                 // angle and half-length: as a piece of bean, as a piece of drawing
+              t0: arr(), dur: arr(), wob: arr() };
+  let n = 0;
+  for (const p of paths) {
+    const b = p.b, rot = b.rot * Math.PI / 180, cs = Math.cos(rot), sn = Math.sin(rot);
+    const at = l => { const pt = p.el.getPointAtLength(l); return [loaderC.x + (b.cx + pt.x * cs - pt.y * sn) * k, loaderC.y + (b.cy + pt.x * sn + pt.y * cs) * k]; };
+    let from = at(0);
+    for (let j = 0; j < p.n; j++, n++) {
+      const end = at(p.len * (j + 1) / p.n), e = to[n];
+      const r1 = rnd(n, 2), r2 = rnd(n, 3), r3 = rnd(n, 4), r4 = rnd(n, 5), r5 = rnd(n, 6);
+      const x0 = (from[0] + end[0]) / 2, y0 = (from[1] + end[1]) / 2, x3 = (e[0] + e[2]) / 2, y3 = (e[1] + e[3]) / 2;
+      const dx = x0 - centre[0], dy = y0 - centre[1], dl = Math.hypot(dx, dy) || 1, burst = (.12 + .16 * r3) * reach;   // it bursts away from the house, and up
+      const tx = x3 - x0, ty = y3 - y0, tl = Math.hypot(tx, ty) || 1, swirl = (.06 + .08 * r4) * reach * (r5 < .5 ? -1 : 1);   // and swirls in sideways
+      D.p0x[n] = x0; D.p0y[n] = y0; D.p3x[n] = x3; D.p3y[n] = y3;
+      D.c1x[n] = x0 + dx / dl * burst; D.c1y[n] = y0 + dy / dl * burst - burst * .4;
+      D.c2x[n] = x3 - ty / tl * swirl; D.c2y[n] = y3 + tx / tl * swirl;
+      D.ax[n] = e[0]; D.ay[n] = e[1]; D.bx[n] = e[2]; D.by[n] = e[3];
+      D.a0[n] = Math.atan2(end[1] - from[1], end[0] - from[0]); D.sh[n] = Math.hypot(end[0] - from[0], end[1] - from[1]) / 2;
+      D.a1[n] = Math.atan2(e[3] - e[1], e[2] - e[0]); D.th[n] = Math.hypot(e[2] - e[0], e[3] - e[1]) / 2;
+      D.t0[n] = b.tb + r1 * .03; D.dur[n] = .64 + r2 * .08 - D.t0[n]; D.wob[n] = rnd(n, 7);   // they all land between .64 and .72
+      from = end;
+    }
+  }
   // --- the smoke: puffs that leave the chimney, billow, then tighten into the two curls of the logo
   wisps = wisps || measureWisps();
   puffSprite = puffSprite || makePuffSprite();
@@ -222,27 +344,25 @@ function layoutLines() {
       startX: MOUTH.x + (r(8) - .5) * 90, phase: r(9) * 6.283, size: .7 + .6 * r(11),
     });
   }
-  lockup.style.top = (loaderC.y + Lh * .99) + 'px';                         // the name sits just under the finished logo
-  B = { string, dashes, puffs, k, inkPx: 43 * k, e0: apexLen / total };
+  G = { line, H, ink, D, puffs, thin, dN: dNs, ends };
 }
 
-// How far up the curls the solid steam has formed (0 = nothing, 1 = to the tips), as the smoke gathers.
-const steamFront = tau => smooth(.3, 1, tau);
-
+// ---------- the loader's steam ----------
+const steamFront = tau => smooth(.3, 1, tau);      // how far up the curls the solid steam has formed, as the smoke gathers
 function drawSmoke(tau, time) {
-  const front = lerp(STEAM_BOTTOM, STEAM_TOP, steamFront(tau)), k = B.k;
-  for (const q of B.puffs) {
+  const front = lerp(STEAM_BOTTOM, STEAM_TOP, steamFront(tau));
+  for (const q of G.puffs) {
     const l = (tau - q.born) / q.life;
     if (l <= 0 || l >= 1.25) continue;
-    const w = wisps[q.wi], lc = clamp(l), s = easeOut(lc) * q.h, at = wispAt(w, s);
+    const w = wisps[q.wi], lc = clamp(l), h = easeOut(lc) * q.h, at = wispAt(w, h);
     const gather = smooth(.35, 1, lc);                                       // loose plume first, then it tightens into the curl
-    const sway = Math.sin(time * 1.1 + q.phase + s * 5) * (14 + 30 * s) * (1 - .8 * gather);
+    const sway = Math.sin(time * 1.1 + q.phase + h * 5) * (14 + 30 * h) * (1 - .8 * gather);
     let x = at.cx + q.off * at.hw * lerp(3.4, .8, gather) + sway, y = at.y + Math.cos(time * .8 + q.phase) * 4 * (1 - gather);
     const leave = smooth(0, .22, lc);                                        // it starts in the chimney mouth
     x = lerp(q.startX, x, leave); y = lerp(MOUTH.y + 6, y, leave);
     const rad = (q.stray ? lerp(20, 78, lc) : lerp(18, 20 + 18 * (1 - Math.abs(q.off)), lc) * lerp(2.1, 1, gather)) * q.size;
     // fades in as it leaves, and melts away once the solid steam has formed up to where it sits
-    let a = smooth(0, .1, lc) * (q.stray ? (1 - smooth(.3, 1, lc)) * .11 : lerp(.13, .24, gather) * (1 - smooth(-4, 26, y - front)) * (1 - smooth(1, 1.25, l)));
+    const a = smooth(0, .1, lc) * (q.stray ? (1 - smooth(.3, 1, lc)) * .11 : lerp(.13, .24, gather) * (1 - smooth(-4, 26, y - front)) * (1 - smooth(1, 1.25, l)));
     if (a <= .004) continue;
     const px = loaderC.x + x * k, py = loaderC.y + y * k, pr = rad * k;
     ctx.globalAlpha = a;
@@ -250,285 +370,426 @@ function drawSmoke(tau, time) {
   }
   ctx.globalAlpha = 1;
 }
+function clearCanvas() { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, vw, vh); }
+function steamFrame(tau, time) {
+  clearCanvas();
+  if (tau < 1) drawSmoke(tau, time);
+  const front = steamFront(tau), fy = lerp(STEAM_BOTTOM, STEAM_TOP - 60, front);
+  steamFade.setAttribute('y1', fy - 46); steamFade.setAttribute('y2', fy + 4);     // solid below the front, fading out just above it
+  steam.style.opacity = front > 0 ? 1 : 0;
+}
 
-function drawB(p) {
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.clearRect(0, 0, vw, vh);
-  const tau = (p - TB.steam[0]) / (TB.steam[1] - TB.steam[0]);
-  if (tau > 0 && tau < 1.02) drawSmoke(clamp(tau), performance.now() / 1000);
-  const r = smooth(TB.draw[0], TB.draw[1], p);
-  if (r <= 0 || p > TB.steam[0] + .02) return;
-  const thin = vw < 700 ? 1.2 : 1.5;
+// ---------- the opening as a function of o ----------
+// It is the old opening run backwards: there, the drawing's long line wrapped into the logo's outline and the other
+// lines broke into dashes that gathered into beans. Every phase is a pure function of o; the clock itself is linear.
+//   0 - .08    the steam drifts up and goes
+//   .04 - .32  the stretch: the floor splits and the lower walls unroll into two ground lines, thinning as they go;
+//              the name steps down (.04 - .18) to stay under them
+//   .08 - .26  the beans break into dashes, roof first; each dash bursts away from its bean and then drifts
+//   .32 - .38  held: the roof, the eaves' notches and the chimney in place, the ground lines out to the sides of the
+//              screen, the dashes adrift across the frame
+//   .34 - .44  the chimney slides down and goes
+//   .38 - .66  the pull: the ground lines rise into the wings' roofline, the roof narrows into the pavilion's gable,
+//              and the whole line thins
+//   .64 - .72  the dashes land on the drawing                   .86 - .98   the roofline and the drawing fade
+//   .66 - .76  the drawing's lines are inked in over them       .52 - .88   the title glides to its place on the photo
+//   .70 - .78  the dashes fade under the ink                    .88 - 1     the header's logo and WhatsApp button
+//   .74 - .90  the day photo comes up under the lines                       fade in, and the tagline
+const WSTEPS = 12;                                 // how many widths the thinning outline is drawn in
+const DROP = .18;                                  // the stretch: how far below the logo's floor the ground lines lie, in logo widths
+const LEAD = .12;                                  // the pull: how far ahead of the roof peak the far ends start
+const mixAngle = (a, b, t) => { let d = b - a; d -= Math.PI * Math.round(d / Math.PI); return a + d * t; };   // lines have no direction
+function drawPlay() {
+  clearCanvas();
+  const { line, H, D, thin } = G, fade = 1 - smooth(.86, .98, o);
   ctx.strokeStyle = GOLD_MARK; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
-  // the pieces that become beans
-  ctx.lineWidth = thin; ctx.beginPath();
-  for (const d of B.dashes) {
-    if (d.order > r || p >= d.bean.done) continue;
-    const E = p <= TB.beans ? 0 : .2 * smooth(TB.beans, d.bean.t0, p) + .8 * easeInOut(clamp((p - d.bean.t0 - d.dd) / BEAN_DUR));
-    if (E <= 0) { ctx.moveTo(d.s[0], d.s[1]); ctx.lineTo(d.s[2], d.s[3]); continue; }
-    const m = 1 - E, b0 = m * m * m, b1 = 3 * m * m * E, b2 = 3 * m * E * E, b3 = E * E * E;
-    const x = b0 * d.p0[0] + b1 * d.c1[0] + b2 * d.c2[0] + b3 * d.p3[0], y = b0 * d.p0[1] + b1 * d.c1[1] + b2 * d.c2[1] + b3 * d.p3[1];
-    const vx = 3 * m * m * (d.c1[0] - d.p0[0]) + 6 * m * E * (d.c2[0] - d.c1[0]) + 3 * E * E * (d.p3[0] - d.c2[0]);
-    const vy = 3 * m * m * (d.c1[1] - d.p0[1]) + 6 * m * E * (d.c2[1] - d.c1[1]) + 3 * E * E * (d.p3[1] - d.c2[1]);
-    // each piece points the way it is flowing, and is shortest mid-flight (the line breaking up)
-    let a = mixAngle(d.a0, Math.atan2(vy, vx), smooth(0, .15, E)); a = mixAngle(a, d.a1, smooth(.75, 1, E));
-    const h = Math.max(.6, lerp(d.sh, d.th, E) * (1 - .45 * Math.sin(Math.PI * E)));
-    const cx = Math.cos(a) * h, cy = Math.sin(a) * h;
-    ctx.moveTo(x - cx, y - cy); ctx.lineTo(x + cx, y + cy);
-  }
-  ctx.stroke();
-
-  // the long line
-  const U = clamp((p - TB.string[0]) / (TB.string[1] - TB.string[0])), S = B.string, K = S.length;
-  if (U <= 0) {                                                           // still part of the drawing
-    const upto = Math.floor(clamp(r / .3) * (K - 1));
-    ctx.lineWidth = thin; ctx.beginPath(); ctx.moveTo(S[0].s[0], S[0].s[1]);
-    for (let i = 1; i <= upto; i++) ctx.lineTo(S[i].s[0], S[i].s[1]);
-    ctx.stroke();
-    return;
-  }
-  let px = 0, py = 0, pe = 0;
-  for (let i = 0; i < K; i++) {
-    const q = S[i], e = easeInOut(clamp((U - q.d * .5) / .5)), m = 1 - e;
-    const x = m * m * q.s[0] + 2 * m * e * q.c[0] + e * e * q.t[0], y = m * m * q.s[1] + 2 * m * e * q.c[1] + e * e * q.t[1];
-    if (i && (e < 1 || pe < 1)) {                                         // landed parts are the real outline now
-      ctx.lineWidth = lerp(thin, B.inkPx, Math.pow(Math.min(e, pe), 5));  // it thickens into the outline as it lands
-      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
+  // the long line: the logo's own outline until .04 (the SVG draws that), then this
+  if (o >= .04 && fade > 0) {
+    const u1 = clamp((o - .04) / .28), u2 = clamp((o - .38) / .28), thick = 43 * k;
+    ctx.globalAlpha = fade;
+    if (!G.hx) { G.hx = new Float32Array(2 * H); G.hy = new Float32Array(2 * H); G.hb = new Uint8Array(2 * H); }
+    const { hx, hy, hb } = G;
+    for (let h = 0; h < 2; h++) {
+      let pw = 0;
+      for (let i = 0; i < H; i++) {
+        const n = h * H + i, j = n * 8, d = line[j + 6], t = line[j + 7];
+        const e1 = t > 0 ? easeInOut(clamp((u1 - (1 - t) * .35) / .65)) : 0;      // the free ends leave first, the wall follows
+        const e2 = easeInOut(clamp((u2 - (1 - d) * LEAD) / (1 - LEAD)));          // the far ends start a little ahead of the peak
+        hx[n] = lerp(lerp(line[j], line[j + 2], e1), line[j + 4], e2); hy[n] = lerp(lerp(line[j + 1], line[j + 3], e1), line[j + 5], e2);
+        // the roof keeps the logo's weight through the stretch; the ground lines thin towards their ends; the pull thins it all
+        const w = lerp(t > 0 ? lerp(thick, lerp(thick, thin, smooth(.06, .6, t)), e1) : thick, thin, smooth(0, .7, e2));
+        // the piece that ends here: its width as one of WSTEPS steps from thin to thick (0 marks the first point of a half)
+        hb[n] = i ? 1 + Math.round(clamp(((w + pw) / 2 - thin) / (thick - thin || 1)) * (WSTEPS - 1)) : 0;
+        pw = w;
+      }
     }
-    px = x; py = y; pe = e;
+    // All the pieces of one width are stroked together: a dozen strokes a frame, not 260.
+    for (let b = 1; b <= WSTEPS; b++) {
+      let any = false;
+      for (let n = 1; n < 2 * H; n++) {
+        if (hb[n] !== b) continue;
+        if (!any) { ctx.beginPath(); any = true; }
+        ctx.moveTo(hx[n - 1], hy[n - 1]); ctx.lineTo(hx[n], hy[n]);
+      }
+      if (any) { ctx.lineWidth = lerp(thin, thick, (b - 1) / (WSTEPS - 1)); ctx.stroke(); }
+    }
+  }
+  // the rest of the drawing, inked in over the dashes that have landed on it
+  const inked = smooth(.66, .76, o) * fade;
+  if (inked > 0) { ctx.globalAlpha = inked; ctx.lineWidth = thin; ctx.stroke(G.ink); }
+
+  // the dashes: one path for all of them
+  const da = 1 - smooth(.70, .78, o);
+  if (o > .08 && da > 0) {
+    ctx.globalAlpha = da; ctx.lineWidth = thin; ctx.beginPath();
+    for (let i = 0; i < D.n; i++) {
+      const tt = (o - D.t0[i]) / D.dur[i];
+      if (tt <= 0) continue;                                                // still part of its bean
+      if (tt >= 1) { ctx.moveTo(D.ax[i], D.ay[i]); ctx.lineTo(D.bx[i], D.by[i]); continue; }   // landed: a piece of the drawing, end to end
+      const E = lerp(easeOut(tt), easeInOut(tt), tt), m = 1 - E;     // away from the bean at once, then a long drift, and a soft landing
+      const b0 = m * m * m, b1 = 3 * m * m * E, b2 = 3 * m * E * E, b3 = E * E * E;
+      const x = b0 * D.p0x[i] + b1 * D.c1x[i] + b2 * D.c2x[i] + b3 * D.p3x[i], y = b0 * D.p0y[i] + b1 * D.c1y[i] + b2 * D.c2y[i] + b3 * D.p3y[i];
+      const vx = 3 * m * m * (D.c1x[i] - D.p0x[i]) + 6 * m * E * (D.c2x[i] - D.c1x[i]) + 3 * E * E * (D.p3x[i] - D.c2x[i]);
+      const vy = 3 * m * m * (D.c1y[i] - D.p0y[i]) + 6 * m * E * (D.c2y[i] - D.c1y[i]) + 3 * E * E * (D.p3y[i] - D.c2y[i]);
+      // it turns from the bean's edge to the way it is drifting (each a little off, so they do not comb), then to its line
+      const a = mixAngle(mixAngle(D.a0[i], Math.atan2(vy, vx) + (D.wob[i] - .5) * 1.4, smooth(0, .15, E)), D.a1[i], smooth(.7, 1, E));
+      const hl = Math.max(1.2, lerp(D.sh[i], D.th[i], smooth(0, .5, E))), cx = Math.cos(a) * hl, cy = Math.sin(a) * hl;
+      ctx.moveTo(x - cx, y - cy); ctx.lineTo(x + cx, y + cy);
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+// The logo's own parts leaving, as o runs.
+function logoPlay() {
+  logo.style.opacity = o >= .74 ? 0 : 1;
+  const st = smooth(0, .08, o);
+  steamFade.setAttribute('y1', -100); steamFade.setAttribute('y2', -40);  // the steam whole
+  steam.style.opacity = 1 - st; steam.style.transform = `translateY(${-40 * st}px)`;
+  const ch = smooth(.34, .44, o);                    // the chimney stays through the stretch
+  chimney.style.opacity = 1 - ch; chimney.style.transform = `translateY(${46 * ch}px)`;
+  outline.style.opacity = o < .04 ? 1 : 0;
+  for (const b of beans) {                           // (a bean is written only when it changes: most frames, none does)
+    const c = clamp((o - b.tb) / .025);
+    if (c === b.shownC) continue;
+    b.shownC = c;
+    setBean(b, b.cx, b.cy, lerp(1, .6, c), 1 - c);
   }
 }
-
-// photo: day -> night, then it fades away under the drawing; the title and the scroll hint leave first
-function renderPhoto(p) {
-  night.style.opacity = smooth(.02, .18, p);
-  const gone = smooth(TB.fade[0], TB.fade[1], p);
-  card.style.left = full.x + 'px'; card.style.top = full.y + 'px'; card.style.width = full.w + 'px'; card.style.height = full.h + 'px';
-  card.style.borderRadius = '0'; card.style.clipPath = 'none';
-  card.style.opacity = 1 - gone; card.style.visibility = gone >= 1 ? 'hidden' : 'visible';
-  card.style.setProperty('--shade', 1 - smooth(.16, .26, p));
-
-  const tOut = smooth(.03, .12, p);
-  title.style.opacity = 1 - tOut; title.style.transform = `translateY(${-tOut * 30}px)`;
-  // the scroll hint shows under the finished logo, when the page can be scrolled, and goes as soon as it is
-  hint.style.opacity = smooth(LOGO_P - .03, LOGO_P - .004, p) * (1 - smooth(LOGO_P + .004, LOGO_P + .024, p));
+// The logo as the loader shows it: the outline and the chimney, no steam yet. The beans are js/progress.js's.
+function logoLoaderPose() {
+  logo.style.opacity = 1; outline.style.opacity = 1; chimney.style.opacity = 1; chimney.style.transform = 'none';
+  steam.style.opacity = 0; steam.style.transform = 'none';
 }
 
-function render(p) {
-  renderPhoto(p);
-  drawB(p);
+// Everything on the stage that is not the logo or the canvas, from o and s. Pure: call it whenever either changes.
+function paint() {
+  const up = smooth(.74, .90, o), out = 1 - smooth(.35, .75, s);
+  card.style.opacity = Math.max(.001, up) * out;       // never quite 0: the photo is drawn once, early, not in the middle of the play
+  card.style.transform = `scale(${(lerp(1.04, 1, up) * (1 + .06 * s)).toFixed(4)})`;
+  card.style.setProperty('--shade', up);
 
-  // the real logo, part by part: outline inked from the roof peak outwards, chimney as the line passes it
-  const d = smooth(TB.dock, 1, p), docked = p >= .999;
-  const lx = lerp(loaderC.x, dock.x, d), ly = lerp(loaderC.y, dock.y, d), ls = lerp(1, dock.s, d);
-  logo.style.transform = `translate(${lx}px, ${ly}px) scale(${ls})`;
-  logo.style.opacity = docked || p < TB.string[0] ? 0 : 1;
-  slot.style.opacity = docked ? 1 : 0;
-  const U = clamp((p - TB.string[0]) / (TB.string[1] - TB.string[0])), w = clamp(2 * U - 1) / 2;   // half of the outline that has landed, each side
-  outline.style.opacity = w > 0 ? 1 : 0;
-  outline.style.strokeDasharray = `${2 * w} ${1 - 2 * w + .0001}`;
-  outline.style.strokeDashoffset = -(B.e0 - w);
-  const ch = smooth(.07, .15, w);
-  chimney.style.opacity = ch; chimney.style.transform = `translateY(${(1 - ch) * 46}px)`;
-  liquid.setAttribute('height', 0);
+  // the title: from under the logo (pose A, small and gold) to its place on the photo (pose B); it leaves with the photo
+  const g = easeInOut(clamp((o - .52) / .36));
+  const step = T.drop * easeInOut(clamp((o - .04) / .14));      // it steps down ahead of the ground lines as the outline stretches
+  title.style.transform = `translateY(${(lerp(T.dy + step, 0, g) - 40 * s).toFixed(1)}px) scale(${lerp(T.sA, 1, g).toFixed(4)})`;
+  title.style.opacity = out;
+  h1.style.color = mix(C_GOLD, C_WHITE, up);
+  estd.style.color = mix(C_GOLD, C_LIGHT, up);
+  // while it is gold on the green stage, a green halo keeps it clear of the gold lines that pass behind it
+  title.style.textShadow = up > 0 ? '' : HALO; h1.style.textShadow = up > 0 ? '' : 'inherit';
+  estd.style.transform = `scale(${lerp(T.cs, 1, g).toFixed(4)})`;
+  tagline.style.opacity = smooth(.88, 1, o);
 
-  // each bean appears the moment its pieces have gathered
-  for (const b of beans) {
-    if (p >= b.done) setBean(b, b.cx, b.cy, lerp(.8, 1, easeOut(clamp((p - b.done) / .025))), 1);
-    else setBean(b, b.cx, b.cy, .8, 0);
-  }
+  // the header: its logo and the WhatsApp button come in at the end of the opening; the bar and the name with the scroll
+  header.style.opacity = state === 'hero' ? '' : smooth(.88, 1, o);
+  const bar = reduced ? 1 : smooth(.3, .7, s);
+  header.style.setProperty('--hdr', bar);
+  wordmark.style.opacity = bar;
 
-  // the steam comes last: smoke leaves the chimney (drawn on the canvas) and the logo's curls form out of it, foot first
-  const front = steamFront(clamp((p - TB.steam[0]) / (TB.steam[1] - TB.steam[0])));
-  const fy = lerp(STEAM_BOTTOM, STEAM_TOP, front);
-  steamFade.setAttribute('y1', fy - 46); steamFade.setAttribute('y2', fy + 4);     // solid below the front, fading out just above it
-  steam.style.transform = 'none';
-  steam.style.opacity = front > 0 ? 1 : 0;
-
-  // the pause: the finished logo rests with its name and tagline before anything else moves
-  const lkIn = smooth(TB.hold[0], TB.hold[0] + .022, p), lkOut = smooth(TB.hold[1] - .014, TB.hold[1] + .006, p);
-  lockup.style.opacity = lkIn * (1 - lkOut);
-  lockup.style.transform = `translate(-50%, ${(1 - lkIn) * 16 - lkOut * 12}px)`;
-
-  header.style.setProperty('--hdr', smooth(.955, 1, p));
-  wordmark.style.opacity = smooth(.975, 1, p);
-  const wl = smooth(.955, 1, p);
-  welcome.style.opacity = wl; welcome.style.transform = `translateY(calc(-50% + ${(1 - wl) * 30}px))`;
+  // the hints and the day and night button belong to the very top; the welcome lines come up once the title has gone
+  stage.style.setProperty('--top', 1 - smooth(0, .15, s));
+  stage.classList.toggle('away', s >= .15);
+  const wl = reduced ? 0 : smooth(.7, 1, s);
+  welcome.style.opacity = wl; welcome.style.transform = `translateY(calc(-50% + ${((1 - wl) * 30).toFixed(1)}px))`;
 }
+function paintPlay() { drawPlay(); logoPlay(); paint(); }
+const readS = () => (span > 0 ? clamp(window.scrollY / span) : 0);
 
 // ---------- loader ----------
-const CYCLE = 3.6, FILL_DONE = 1.6;
-function loaderFrame(c) {           // c: seconds within the cycle
-  for (const b of beans) {
-    const eu = clamp((c - (1.9 + (1 - b.r) * .95)) / .6);        // evaporation, top beans first
-    if (eu > 0) {
-      if (eu < .5) {
-        const v = easeInOut(eu / .5), pt = bez({ x: b.cx, y: b.cy }, THROAT, MOUTH, v);
-        setBean(b, pt.x, pt.y, lerp(1, .5, v), 1);
-      } else {
-        const v = (eu - .5) / .5;
-        setBean(b, MOUTH.x - 10 * v + Math.sin(v * 4.5 + b.i) * 26 * v, MOUTH.y - v * 260, lerp(.5, .1, v), 1 - v);
-      }
-    } else beanIn(b, (c - b.r * 1.1) / .42);                     // filling, floor beans first
-  }
-  steam.style.opacity = .2 + .8 * smooth(1.9, 2.3, c) * (1 - smooth(3.2, 3.55, c));
-}
-function loaderPose() {
-  logo.style.transform = `translate(${loaderC.x}px, ${loaderC.y}px) scale(1)`;
-  logo.style.opacity = 1; outline.style.strokeDashoffset = 0; chimney.style.opacity = 1;
-  steam.style.transform = 'none'; liquid.setAttribute('height', 0);
+const fontLoad = f => (document.fonts && document.fonts.load ? document.fonts.load(f) : Promise.resolve());
+const imgReady = img => new Promise(res => {
+  if (img.complete && img.naturalWidth) return res();
+  img.addEventListener('load', res, { once: true }); img.addEventListener('error', res, { once: true });
+});
+const decoded = img => (img.decode ? img.decode().catch(() => {}) : Promise.resolve());
+
+// The night photo is never in the markup with a src: it is fetched here, once. With the loader it is streamed, so its
+// bytes count; without, it loads the plain way. The day and night button is enabled once it has decoded.
+let nightAsked = false;
+function loadNight(url = night.dataset.src) {
+  nightAsked = true;
+  let fellBack = false;
+  night.addEventListener('error', () => { if (!fellBack) { fellBack = true; night.src = night.dataset.fallback; } });
+  night.addEventListener('load', () => decoded(night).then(() => {
+    nightReady = true; sky.disabled = false;
+    if (params.has('night')) setNight(true, true);
+    else if (fixedNv != null && state === 'hero') { nv = fixedNv; paintNight(); }   // ?nv=: the change, frozen there
+    if (spot) spot.sync();
+    if (state === 'hero') firstHint();
+  }), { once: true });
+  night.src = url;
 }
 
-function runLoader(ready) {
+// Resolves to 'done' when the house is full and the page is ready, or 'abort' if the page turns out not to be at the top.
+function runLoader() {
   return new Promise(done => {
-    const t0 = performance.now(); let isReady = false, prevC = 0;
-    ready.then(() => { isReady = true; });
-    loaderPose();
+    logoLoaderPose();
+    const bar = Object.assign(document.createElement('div'), { id: 'load-a11y', className: 'vh' });
+    bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Loading');
+    bar.setAttribute('aria-valuemin', 0); bar.setAttribute('aria-valuemax', 100); bar.setAttribute('aria-valuenow', 0);
+    body.append(bar);
+    if (fixedLoad != null) {                      // ?load=: frozen there, beans landed
+      shown = fixedLoad; fill.set(shown, 0); fill.set(shown, 1e7);
+      bar.setAttribute('aria-valuenow', Math.floor(shown * 10) * 10);
+      return;
+    }
+    // What the beans count (weights add up to 100). After 7.2 s everything counts as done, so the loader has gone by 8 s.
+    const prog = createProgress({ timeout: 7200 });
+    prog.add(20, Promise.resolve());                                        // the code and styles: here already
+    prog.add(7, fontLoad('1em Marcellus'));
+    prog.add(8, fontLoad('1em "Maven Pro"'));
+    prog.add(40, imgReady(day).then(() => decoded(day)));                   // the day photo
+    nightAsked = true;
+    prog.stream(15, night.dataset.src).then(loadNight);                     // the night photo
+    prog.add(10, new Promise(res => (document.readyState === 'complete' ? res() : addEventListener('load', res, { once: true }))));
+
+    let aborted = false, said = 0;
+    const onScroll = () => { if (window.scrollY > 2) aborted = true; };     // the browser restored a scroll position late
+    addEventListener('scroll', onScroll, { passive: true });
+    const t0 = performance.now(); let last = t0;
     (function tick(now) {
-      const t = (now - t0) / 1000, c = t % CYCLE;
-      // Leave at the moment the house is full, once the page is ready. The crossing test also catches
-      // slow frames that jump over the short "full" window.
-      const full = (c >= FILL_DONE && c <= 1.9) || (prevC < FILL_DONE && c >= FILL_DONE);
-      if (isReady && params.get('loader') !== 'hold' && t >= FILL_DONE && full) { loaderFrame(FILL_DONE); return done(); }
-      prevC = c;
-      loaderFrame(c);
+      const dt = Math.min(1, (now - last) / 1000); last = now;
+      shown += clamp(prog.raw - shown, 0, .8 * dt);                         // at most 80% a second, so the fill is always seen
+      fill.set(shown, now);
+      const pct = Math.floor(shown * 10) * 10;
+      if (pct !== said) { said = pct; bar.setAttribute('aria-valuenow', pct); }
+      const full = prog.complete && shown >= 1 && fill.settled(now) && now - t0 >= 1600 && !holdLoader;
+      if (aborted || full) { removeEventListener('scroll', onScroll); bar.remove(); return done(aborted ? 'abort' : 'done'); }
       requestAnimationFrame(tick);
     })(t0);
   });
 }
-
-// The house opens like a window: the photo is masked by the house silhouette, which grows from the loader logo's house
-// until it covers the photo. The photo and its title are first put exactly as the opening's first frame shows them
-// (render(0)), so the reveal only moves the mask and fades the logo out and the title in; nothing jumps when it ends.
-function revealFrame() {
-  renderPhoto(0);
-  // The mask is in the card's own coordinates; the logo is fixed to the viewport.
-  const r = card.getBoundingClientRect();
-  const S0 = L, S1 = Math.max(r.width * VB.w / BODY.w, r.height * VB.w / BODY.h) * 1.1, q = S1 / S0;
-  const c0 = { x: loaderC.x - r.left + S0 * BODY.x / VB.w, y: loaderC.y - r.top + S0 * BODY.y / VB.w };   // house body, over the logo
-  const c1 = { x: r.width / 2, y: r.height / 2 };                                                         // house body, over the photo
-  // One zoom about a fixed point, so the house grows steadily into place instead of sliding first and growing after.
-  const F = { x: (c1.x - q * c0.x) / (1 - q), y: (c1.y - q * c0.y) / (1 - q) };
-  card.style.webkitMaskImage = card.style.maskImage = 'url(assets/logo/house-mask.svg)';
-  return u => {
-    const S = S0 * Math.pow(q, easeInOut(u)), z = S / S0;
-    const cx = F.x + (c0.x - F.x) * z, cy = F.y + (c0.y - F.y) * z;
-    card.style.webkitMaskSize = card.style.maskSize = `${S}px ${S * VB.h / VB.w}px`;
-    card.style.webkitMaskPosition = card.style.maskPosition = `${cx - S * BODY.x / VB.w}px ${cy - S * BODY.y / VB.w}px`;
-    logo.style.opacity = 1 - smooth(0, .45, u);
-    title.style.opacity = smooth(.55, 1, u);
-  };
-}
-function reveal(hold = null) {         // hold: stop at that progress and stay there (?reveal=)
+function runSteam() {
   return new Promise(done => {
-    const frame = revealFrame();
-    frame(hold ?? 0);                  // under the green cover still, then the cover goes
-    body.classList.remove('loading'); body.classList.add('revealing');
-    if (hold != null) return;
-    const t0 = performance.now(), dur = 1300;
+    setState('steam');
+    const t0 = performance.now();
     (function tick(now) {
-      const u = clamp((now - t0) / dur);
-      frame(u);
-      if (u < 1) return requestAnimationFrame(tick);
-      card.style.webkitMaskImage = card.style.maskImage = 'none';
-      body.classList.remove('revealing');
-      done();
+      const tau = clamp((now - t0) / 1000 / STEAM_S);
+      steamFrame(tau, now / 1000);
+      if (tau >= 1) return done();
+      requestAnimationFrame(tick);
     })(t0);
   });
 }
+function runPlay() {
+  return new Promise(done => {
+    body.classList.remove('loading'); body.classList.add('opening');
+    setState('play');
+    // Nothing is blocked. The first sign of a scroll makes the rest of the play run in 0.6 s.
+    let rate = 1, rushed = false;
+    const rush = () => { if (!rushed) { rushed = true; rate = Math.max(1, (1 - o) * PLAY_S / RUSH_S); } };
+    const onKey = e => { if ([' ', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(e.key)) rush(); };
+    const onScroll = () => { if (window.scrollY > 2) rush(); };
+    addEventListener('wheel', rush, { passive: true }); addEventListener('touchmove', rush, { passive: true });
+    addEventListener('keydown', onKey); addEventListener('scroll', onScroll, { passive: true });
+    let last = performance.now();
+    (function tick(now) {
+      const dt = (now - last) / 1000; last = now;
+      s = readS();
+      o = s >= 1 ? 1 : Math.min(1, o + dt / PLAY_S * rate);                // scrolled clean past the stage: nothing left to show
+      if (o < 1) { paintPlay(); return requestAnimationFrame(tick); }
+      removeEventListener('wheel', rush); removeEventListener('touchmove', rush);
+      removeEventListener('keydown', onKey); removeEventListener('scroll', onScroll);
+      done();
+    })(last);
+  });
+}
 
-// ---------- playing the sequence ----------
-// The sequence is not scrubbed by the scroll. It plays by the clock, in one go, and ends on the finished logo with the
-// name under it (p = LOGO_P). It starts by itself: a short beat on the photo once the page has opened, then it runs.
-// Only the last leg, the logo travelling to the header, follows the scroll. The page is held at the top while it plays
-// for the first time (js/lock.js). Coming back to the very top later runs it back to the photo and plays it again if
-// the page is left alone there; that replay does not hold the page, and any scroll finishes it almost at once.
-const LOGO_P = .908;      // progress at which the logo stands finished
-const START_S = 1.0;      // seconds on the photo before the play starts by itself
-const PLAY_S = 7.5;       // seconds for the opening to play, photo to finished logo
-const REWIND_S = 1.2;     // seconds to run back to the photo when the page returns to the very top
-const RUSH_S = 1.1;       // seconds to finish if the page is scrolled on before the play has ended
-const FAST_S = .35;       // seconds to finish a replay as soon as the page is scrolled
-const GO_P = .94;         // where the first pixel of scroll puts the sequence: the name under the logo is already going and the
-                          // logo is about to leave for the header, so the first scroll is felt at once (no stretch of nothing)
-let pCur = 0;
-const spanOf = () => opening.offsetHeight - window.innerHeight;
-const logoY = () => opening.offsetTop;
-// where the scroll alone would put the sequence: the finished logo at the very top, then the trip to the header
-function targetP() {
-  const span = spanOf(), y = window.scrollY - opening.offsetTop;
-  if (span <= 0) return 0;
-  return y <= 0 ? LOGO_P : GO_P + (1 - GO_P) * clamp(y / (span * .97));
-}
-let pDrawn = -1, lastT = 0, wait = 0, away = false, rewinding = false;
-let first = true;         // the opening has not yet reached the finished logo on this visit
-function loop(now) {
-  const t = fixedP ?? targetP();
-  const dt = Math.min(.25, (now - lastT) / 1000 || 0); lastT = now;
-  const y = window.scrollY - opening.offsetTop, atTop = y <= 2;
-  if (pCur >= LOGO_P - 1e-6) first = false;
-  if (pCur >= .999) away = true;                                    // the logo has reached the header: the page has moved on
-  if (atTop && away) { away = false; rewinding = true; }            // ...and has come back to the very top: show it again
-  if (!atTop) rewinding = false;
-  if (fixedP != null) pCur = t;
-  else if (rewinding) {
-    pCur = Math.max(0, Math.min(pCur, LOGO_P) - LOGO_P / REWIND_S * dt);
-    if (pCur <= 0) { rewinding = false; wait = 0; }
-  } else if (pCur < LOGO_P - 1e-6) {                                // play: after a beat on the photo, or at once if scrolled
-    wait += dt;
-    if (wait >= START_S || !atTop) pCur = Math.min(LOGO_P, pCur + LOGO_P / (!first && !atTop ? FAST_S : t > LOGO_P + .004 ? RUSH_S : PLAY_S) * dt);
+// ---------- the hero ----------
+function enterHero(skipped) {
+  o = 1; s = readS();
+  logo.style.display = 'none';
+  clearCanvas(); canvas.style.display = 'none';
+  body.classList.remove('loading', 'opening'); body.classList.add('opened', 'cv-run');
+  if (skipped) body.classList.add('cv-skip');
+  state = 'hero';
+  paint();
+  try { sessionStorage.setItem('cv-seen', '1'); } catch (e) { /* private mode */ }
+  emit('cv:state', { state }); emit('cv:opened');
+  // The pointer's blob: for a mouse only (or frozen by ?spot=x,y). Nothing is made until the pointer first moves.
+  if (!reduced && params.get('spot') !== '0' && (spotFreeze || matchMedia('(hover: hover) and (pointer: fine)').matches)) {
+    spot = createSpotlight({
+      stage, card, day, night, freeze: spotFreeze, webgl: params.get('spotgl') !== '0',
+      fit: () => ({ w: full.w, h: full.h, ox: photo.ox, oy: photo.oy, pw: LINEART.w * photo.sc, ph: LINEART.h * photo.sc }),
+      allowed: () => state === 'hero' && s < .15 && nightReady && !changing,
+      nightUp: () => nightOn,
+    });
+    spot.sync();
   }
-  // the logo's trip to the header follows the scroll, with a little inertia (time constant 110 ms)
-  else pCur = Math.abs(t - pCur) < .0004 ? t : pCur + (t - pCur) * (1 - Math.exp(-dt / .11));
-  // Jumped clean past the opening (a menu link, a fling): finish at once, so the logo is not left crossing the content.
-  if (fixedP == null && window.scrollY > opening.offsetTop + opening.offsetHeight - window.innerHeight * .5) pCur = 1;
-  if (pCur !== pDrawn) { render(pCur); pDrawn = pCur; }       // nothing to do while the page is still...
-  else if (pCur > TB.steam[0] && pCur < TB.steam[1] + .02) drawB(pCur);   // ...except the smoke, which keeps drifting
-  requestAnimationFrame(loop);
+  if (!nightAsked) loadNight();
+  if (hintForced) hints.classList.add('show');
+  firstHint(); armIdle();
 }
-// for the scroll stops (js/stops.js) and for checking progress from the console
-window.__cv = { get p() { return pCur; }, get first() { return first; }, get target() { return targetP(); }, get logoY() { return logoY(); }, LOGO_P, PLAY_S };
+// The scroll leg: applied straight from the scroll event, with no smoothing of its own and no frame loop.
+addEventListener('scroll', () => {
+  if (state !== 'hero') return;
+  const v = readS();
+  if (v === s) return;
+  const top = s < .15;
+  s = v; paint();
+  if (spot && top !== (s < .15)) spot.sync();        // the blob belongs to the still hero only
+}, { passive: true });
+
+// ---------- day and night ----------
+// nv runs 0 (day) .. 1 (night), 1.2 s for the whole run. Day to night is the lamps coming on: pools of the night
+// photo open round the six lamps while the day dims (nv < .35), then spread over the whole photo. They cover it by
+// nv = nvCover (about .68); the rest of the run changes nothing that shows. Night to day is the same frames in reverse
+// order at the same rate, started at nvCover so nothing waits: the night closes in to pools round the lamps, the
+// pools shrink away and the day brightens. A switch in the middle of either turns back from where it is.
+// With reduced motion (and for ?night=1) nv only ever is 0 or 1, and the stylesheet cross-fades the photo.
+let nightRaf = 0, nightLast = 0;
+function paintNight() {
+  if (nv <= 0 || nv >= 1) {
+    card.classList.remove('lamps'); day.style.filter = '';
+    night.style.opacity = nv <= 0 ? 0 : 1;
+    return;
+  }
+  const a = clamp(nv / .35);
+  card.classList.add('lamps'); night.style.opacity = 1;
+  card.style.setProperty('--lamp', (nv < .35 ? lampPool * easeOut(a) : lerp(lampPool, lampMax, easeInOut((nv - .35) / .65))).toFixed(1) + 'px');
+  day.style.filter = `brightness(${lerp(1, .6, a).toFixed(3)})`;
+}
+function nightTick(now) {
+  const dt = (now - nightLast) / 1000; nightLast = now;
+  nv = clamp(nv + (nightOn ? 1 : -1) * dt / 1.2);
+  paintNight();
+  if (nv > 0 && nv < 1) { nightRaf = requestAnimationFrame(nightTick); return; }
+  nightRaf = 0; changing = false;
+  if (spot) spot.sync();                           // the blob may come back, showing the other photo now
+}
+function setNight(to, instant = false) {
+  if (!nightReady || to === nightOn) return;
+  changing = true; nightOn = to;
+  if (spot) spot.sync();                           // the pointer's blob closes as the change starts
+  stage.classList.toggle('is-night', to); sky.setAttribute('aria-pressed', to);
+  emit('cv:night', { night: to });
+  hideHint();
+  if (reduced || instant) {                       // reduced motion: the stylesheet cross-fades it in 200 ms
+    if (instant) night.style.transition = 'none';
+    nv = to ? 1 : 0; paintNight();
+    if (instant) { void night.offsetWidth; night.style.transition = ''; }
+    changing = false;
+    if (spot) spot.sync();
+    return;
+  }
+  if (!to && nv >= 1) nv = nvCover;                // from full night: start at the last frame that differs from it
+  if (!nightRaf) { nightLast = performance.now(); nightRaf = requestAnimationFrame(nightTick); }
+}
+const canSwitch = () => state === 'hero' && s < .15 && nightReady;
+
+// A click on the photo (mouse), a press and hold of 450 ms (touch and pen), or the button (keyboard, and anyone).
+let lastPointer = 'mouse', hold = null;
+const onControl = e => e.target instanceof Element && e.target.closest('a, button');
+function endHold() {
+  if (!hold) return;
+  clearTimeout(hold.show); clearTimeout(hold.fire); ring.classList.remove('on');
+  hold = null;
+}
+stage.addEventListener('pointerdown', e => {
+  lastPointer = e.pointerType || 'mouse';
+  if (lastPointer === 'mouse' || !canSwitch() || onControl(e)) return;
+  endHold();
+  const r = stage.getBoundingClientRect(), x = e.clientX, y = e.clientY;
+  hold = {
+    id: e.pointerId, x, y,
+    show: setTimeout(() => { ring.style.transform = `translate(${x - r.left}px, ${y - r.top}px) rotate(-90deg)`; ring.classList.add('on'); }, 120),
+    fire: setTimeout(() => { endHold(); if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(12); setNight(!nightOn); }, 450),
+  };
+});
+stage.addEventListener('pointermove', e => { if (hold && e.pointerId === hold.id && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) endHold(); });
+for (const type of ['pointerup', 'pointercancel', 'pointerleave']) stage.addEventListener(type, endHold);
+addEventListener('scroll', endHold, { passive: true });
+stage.addEventListener('click', e => {
+  if (onControl(e) || !canSwitch()) return;
+  if ((e.pointerType || lastPointer) === 'mouse') setNight(!nightOn);       // a tap does nothing: a finger holds
+});
+stage.addEventListener('contextmenu', e => { if (lastPointer !== 'mouse') e.preventDefault(); });   // no long-press menu under a hold
+sky.addEventListener('click', () => { if (canSwitch()) setNight(!nightOn); });
+
+// The hint beside the button: shown shortly after the hero first stands, then again whenever the page has rested at
+// the top, untouched, for 12 s. Any scroll, click, key or touch hides it at once (moving the mouse does not count).
+let hintHide = 0, idle = 0, hinted = false;
+function showHint(ms) {
+  if (!canSwitch() || window.scrollY > 4 || document.hidden) return;
+  hints.classList.add('show');
+  if (!reduced) { sky.classList.remove('pulse'); void sky.offsetWidth; sky.classList.add('pulse'); }   // two pulses
+  clearTimeout(hintHide); hintHide = setTimeout(hideHint, ms);
+}
+function hideHint() {
+  clearTimeout(hintHide); sky.classList.remove('pulse');
+  if (!hintForced) hints.classList.remove('show');
+}
+function firstHint() {                             // once: when the hero stands and the night photo is ready
+  if (hinted || !nightReady || state !== 'hero') return;
+  hinted = true;
+  setTimeout(() => showHint(8000), 900);
+}
+function armIdle() {
+  clearTimeout(idle);
+  idle = setTimeout(() => { showHint(6000); armIdle(); }, 12000);
+}
+for (const type of ['scroll', 'wheel', 'pointerdown', 'touchstart', 'keydown']) {
+  addEventListener(type, () => { if (state === 'hero') { hideHint(); armIdle(); } }, { passive: true });
+}
 
 // ---------- start ----------
-async function start() {
+function repaint() {
   layout();
-  addEventListener('resize', () => { layout(); pDrawn = -1; if (reduced) staticPose(); });
-  const dayImg = $('#ph-day');
-  // Ready when the first photo has loaded; never wait longer than 6 s.
-  const ready = new Promise(res => {
-    if (dayImg.complete && dayImg.naturalWidth) return res();
-    dayImg.addEventListener('load', res, { once: true });
-    dayImg.addEventListener('error', res, { once: true });
-    setTimeout(res, 6000);
-  });
-
-  if (reduced) { body.classList.remove('loading'); return staticPose(); }
-
+  if (state === 'hero') { s = readS(); paint(); paintNight(); }
+  else if (state === 'play') paintPlay();
+  else { paint(); if (fixedLoad != null) { fill.set(shown, 0); fill.set(shown, 1e7); } }
+}
+async function start() {
   let seen = false;
   try { seen = !!sessionStorage.getItem('cv-seen'); } catch (e) { /* storage blocked: show the loader */ }
-  const skipLoader = fixedP != null || params.has('noloader') || (seen && params.get('loader') !== 'hold');
-  // ?reveal=: the loader as it stands when it leaves, and the reveal held at that progress (for screenshots)
-  if (params.has('reveal')) { await ready; loaderPose(); loaderFrame(FILL_DONE); return reveal(clamp(parseFloat(params.get('reveal')) || 0)); }
-  if (!skipLoader) {
-    await runLoader(ready);
-    await reveal();
-    try { sessionStorage.setItem('cv-seen', '1'); } catch (e) { /* private mode */ }
-  } else body.classList.remove('loading');
-  if (fixedP != null) body.style.overflow = 'hidden';
-  // opened at the very top: start from the photo and play. Opened further down (a reload, a link): already finished.
-  pCur = fixedP ?? (window.scrollY - opening.offsetTop <= 2 ? 0 : targetP());
-  // the page stays at the top while the sequence plays for the first time, until the logo stands finished
-  addLock(() => (first && fixedP == null && window.scrollY - opening.offsetTop <= 2 && pCur < LOGO_P - 1e-6 ? opening.offsetTop : null));
-  requestAnimationFrame(loop);
+  const asked = fixedLoad != null || holdLoader;                                      // a loader flag wins over "already seen"
+  const skip = reduced || params.has('noloader') || params.has('night') || fixedNv != null || spotFreeze || fixedOpen === 1
+    || (!asked && fixedOpen == null && (seen || location.hash.length > 1 || window.scrollY > 2));
+  if (skip) state = 'hero';                        // (so the layout skips the opening's geometry)
+  layout();
+  addEventListener('resize', repaint);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(repaint);    // the title is measured again in its own font
+  if (skip) {
+    enterHero(true);
+    // A link to a section, opened before the page could scroll (it cannot while it is loading): go there now.
+    const to = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    if (to) setTimeout(() => { if (window.scrollY <= 2) to.scrollIntoView(); }, 0);
+    return;
+  }
+  if (fixedOpen != null) {                         // ?open=: that moment of the opening, still
+    body.classList.remove('loading'); body.classList.add('opening', 'cv-run');
+    state = 'play'; o = fixedOpen;
+    fill.fullPose(); paintPlay();
+    return loadNight();
+  }
+  paint();                                         // the title goes under the logo before it is first shown
+  body.classList.add('cv-run');
+  setState('loading');
+  if (await runLoader() === 'abort') return enterHero(true);
+  await runSteam();
+  await runPlay();
+  enterHero(false);
 }
-
-// Reduced motion: the day photo with its title, the finished logo already in the header, nothing pinned.
-function staticPose() {
-  render(0);
-  for (const b of beans) setBean(b, b.cx, b.cy, 1, 1);
-  logo.style.opacity = 0; slot.style.opacity = 1; wordmark.style.opacity = 1; header.style.setProperty('--hdr', 1);
-  hint.style.opacity = 0;
-}
-
 start();
