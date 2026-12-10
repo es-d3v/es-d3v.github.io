@@ -256,7 +256,7 @@ function layoutLines() {
   }
   const H = 130, rightLen = wrap(floorLen - apexLen), leftLen = total - rightLen;
   const W = 1091 * k, cx = loaderC.x + 658.5 * k, ground = loaderC.y + 1175 * k + T.drop, R = .46 * vw;
-  const line = new Float32Array(2 * H * 8);                               // per point: A x y, S x y, B x y, d, t
+  const line = new Float32Array(2 * H * 8);                               // per point: A x y, C x y, B x y, d, t
   const dNs = [], ends = [];
   [[1, rightLen, wrap(notchR - apexLen), LINEART.roofline.right], [-1, leftLen, wrap(apexLen - notchL), LINEART.roofline.left]].forEach(([dir, len, toNotch, [gable, wing]], h) => {
     const dN = toNotch / len, np = outline.getPointAtLength(wrap(apexLen + dir * toNotch));
@@ -269,8 +269,12 @@ function layoutLines() {
       const ax = loaderC.x + pt.x * k, ay = loaderC.y + pt.y * k, m = 1 - t;
       const b0 = m * m * m, b1 = 3 * m * m * t, b2 = 3 * m * t * t, b3 = t * t * t;
       const b = t > 0 ? polyAt(wing, wingLen * t) : polyAt(gable, gableLen * d / dN);
-      line.set([ax, ay, t > 0 ? b0 * q[0] + b1 * q[2] + b2 * q[4] + b3 * q[6] : ax, t > 0 ? b0 * q[1] + b1 * q[3] + b2 * q[5] + b3 * q[7] : ay,
-                ox + b[0] * sc, oy + b[1] * sc, d, t], (h * H + i) * 8);
+      // C: the control point of the path it flies along. As in the old opening (which wrapped this line round the
+      // house), it bows out away from the middle of the house, the free ends widest, so the ends swing out first
+      // and the roof follows them onto the photo. This is that old wrap run backwards.
+      const bx = ox + b[0] * sc, by = oy + b[1] * sc, ux = ax - centre[0], uy = ay - centre[1], ul = Math.hypot(ux, uy) || 1;
+      const push = (.3 + .7 * d) * L * .55;
+      line.set([ax, ay, (ax + bx) / 2 + ux / ul * push, (ay + by) / 2 + uy / ul * push, bx, by, d, t], (h * H + i) * 8);
     }
   });
 
@@ -396,7 +400,6 @@ function steamFrame(tau, time) {
 //   .58 - .76  the day photo comes up under the lines                       fade in, and the tagline
 const WSTEPS = 12;                                 // how many widths the thinning outline is drawn in
 const DROP = .18;                                  // the stretch: how far below the logo's floor the ground lines lie, in logo widths
-const LEAD = .12;                                  // the pull: how far ahead of the roof peak the far ends start
 const mixAngle = (a, b, t) => { let d = b - a; d -= Math.PI * Math.round(d / Math.PI); return a + d * t; };   // lines have no direction
 function drawPlay() {
   clearCanvas();
@@ -405,7 +408,7 @@ function drawPlay() {
 
   // the long line: the logo's own outline until .04 (the SVG draws that), then this
   if (o >= .04 && fade > 0) {
-    const u1 = clamp((o - .04) / .24), u2 = clamp((o - .20) / .30), thick = 43 * k;
+    const U = clamp((o - .04) / .44), thick = 43 * k;
     ctx.globalAlpha = fade;
     if (!G.hx) { G.hx = new Float32Array(2 * H); G.hy = new Float32Array(2 * H); G.hb = new Uint8Array(2 * H); }
     const { hx, hy, hb } = G;
@@ -413,11 +416,11 @@ function drawPlay() {
       let pw = 0;
       for (let i = 0; i < H; i++) {
         const n = h * H + i, j = n * 8, d = line[j + 6], t = line[j + 7];
-        const e1 = t > 0 ? easeInOut(clamp((u1 - (1 - t) * .35) / .65)) : 0;      // the free ends leave first, the wall follows
-        const e2 = easeInOut(clamp((u2 - (1 - d) * LEAD) / (1 - LEAD)));          // the far ends start a little ahead of the peak
-        hx[n] = lerp(lerp(line[j], line[j + 2], e1), line[j + 4], e2); hy[n] = lerp(lerp(line[j + 1], line[j + 3], e1), line[j + 5], e2);
-        // the roof keeps the logo's weight through the stretch; the ground lines thin towards their ends; the pull thins it all
-        const w = lerp(t > 0 ? lerp(thick, lerp(thick, thin, smooth(.06, .6, t)), e1) : thick, thin, smooth(0, .7, e2));
+        // the free ends leave first and the rest follows in one movement, the roof peak last; each point flies
+        // along its own curve (A -> C -> B), with no stop on the way, and thins as soon as it has left the logo
+        const e = easeInOut(clamp((U - (1 - d) * .5) / .5)), m = 1 - e;
+        hx[n] = m * m * line[j] + 2 * m * e * line[j + 2] + e * e * line[j + 4]; hy[n] = m * m * line[j + 1] + 2 * m * e * line[j + 3] + e * e * line[j + 5];
+        const w = lerp(thin, thick, Math.pow(1 - e, 5));
         // the piece that ends here: its width as one of WSTEPS steps from thin to thick (0 marks the first point of a half)
         hb[n] = i ? 1 + Math.round(clamp(((w + pw) / 2 - thin) / (thick - thin || 1)) * (WSTEPS - 1)) : 0;
         pw = w;
