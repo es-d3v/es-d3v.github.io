@@ -146,6 +146,7 @@ const BEANS_OUTLINE = [
 const PROPS = {
   heritage: {
     focus: [380, 190, 1230, 980],
+    cardIcon: .8,                       // in a card the house fills most of the picture's height (others: half)
     strokes: [
       { icon: line([8, 46], [50, 14], [92, 46]), to: line([204, 392], [800, 208], [1367, 392]) },                    // roof
       { icon: line([8, 46], [92, 46]), to: line([204, 397], [1367, 397]) },                                        // eave
@@ -506,8 +507,8 @@ function layout(it) {
     maskImage: h < vh ? 'linear-gradient(180deg, transparent 0, #000 14%, #000 86%, transparent 100%)' : 'none' });
   it.photo.style.webkitMaskImage = it.photo.style.maskImage;
   it.svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
-  // the icon: in a card, half the card's height, in its middle
-  const S = Math.min(vw, vh) * (it.card ? .5 : vw < 700 ? .56 : .38), ix = vw / 2 - S / 2, iy = vh * (it.card ? .5 : .4) - S / 2, u = S / 100;
+  // the icon: in a card, half the card's height (or the home's own cardIcon), in its middle
+  const S = Math.min(vw, vh) * (it.card ? it.def.cardIcon || .5 : vw < 700 ? .56 : .38), ix = vw / 2 - S / 2, iy = vh * (it.card ? .5 : .4) - S / 2, u = S / 100;
   const place = (f, kx, ky, x0, y0) => ({ cx: x0 + f.cx * kx, base: y0 + f.base * ky, tip: y0 + f.tip * ky, w: f.w * kx, lean: f.lean * kx });
   it.geo = { vw, vh, iconBottom: iy + S, unit: u,
     from: it.def.strokes.map(s => s.flame ? place(s.flame.icon, u, u, ix, iy) : s.icon.map(([x, y]) => [ix + x * u, iy + y * u])),
@@ -582,7 +583,11 @@ function render(it, time) {
     p.style.strokeDashoffset = 1 - smooth(0, .85, draw);                        // and they are all drawn together
     if (s.fill) {
       const base = s.fill === true ? .55 : s.fill;
-      const glow = s.steady ? base : s.flame ? base * (1 + .25 * Math.sin(time * 6.3 * s.flame.speed + s.flame.phase)) : base * (1 + .3 * Math.sin(time * 2.6 + i));
+      // flames and halos flicker like a lamp: three uneven waves, so it never looks like a pulse. In a card the icon
+      // rests and flickers for as long as it is on screen, so there the flicker is stronger.
+      const fl = Math.sin(time * 7.3 + i * 1.7) * .5 + Math.sin(time * 13.1 + i * 3.1) * .3 + Math.sin(time * 2.2 + i * 5.3) * .2;
+      const glow = s.steady ? base : s.flame ? base * (1 + (it.card ? .4 : .25) * (it.card ? fl : Math.sin(time * 6.3 * s.flame.speed + s.flame.phase)))
+        : it.card ? base * 1.8 * (1 + .55 * fl) : base * (1 + .3 * Math.sin(time * 2.6 + i));
       p.style.fillOpacity = draw < 1 ? 0 : Math.min(1, glow) * lerp(1, .6, m);
     }
   });
@@ -625,12 +630,12 @@ function staticPose(it) {                           // reduced motion: the photo
 // ---------- the cards' clock (main page) ----------
 // A card is asked for (`on`) while it is hovered, focused from the keyboard or, on a touch screen, scrolled past the line.
 // It is in one of four phases:
-//   rest  q = 0, the icon. Nothing runs. Asked for -> up.
+//   rest  q = 0, the icon, alive while on screen (see needs()). Asked for -> up.
 //   up    q rises at the home's own pace. It always finishes, asked for or not -> top.
 //   top   q = 1, the photo. Nothing runs. Not asked for, and a quarter second since it arrived -> down (a timer, not frames).
 //   down  q falls, the same frames backwards at twice the speed. Asked for again -> up from where it is; q = 0 -> rest.
 // Not scrubbed: the scroll or the pointer only starts a run, the clock plays it. Its flames and the Beans disc move on the
-// card's own time, which runs only while the card is moving (either way), so a card at rest is one still frame.
+// card's own time, which also runs while the card rests on its icon and is on screen, so the icon is always alive.
 const UP = it => 1.55 / (it.def.play || PLAY_S);    // Heritage and Crater about 2.1 s, Beans about 2.8 s
 const DOWN = it => 2 * UP(it);                      // about 1.0 s and 1.4 s
 const LINGER = .25;                                 // seconds on the finished photo before a waiting reverse starts
@@ -663,9 +668,10 @@ function settle(it, v) {
   it.section.classList.toggle('live', v > 0); render(it, it.time);
 }
 
-// One loop for every item, running only while something needs a frame: a card going up or down, or a home page's
-// film while it is on screen and has not been started (as it always has).
-const needs = it => it.card ? it.fixedQ == null && (it.phase === 'up' || it.phase === 'down') : it.on && !it.section.classList.contains('started');
+// One loop for every item, running only while something needs a frame: a card going up or down, a card resting on its
+// icon while it is on screen (its lanterns flicker, its fire burns, its beans turn), or a home page's film while it is on
+// screen and has not been started (as it always has).
+const needs = it => it.card ? it.fixedQ == null && (it.phase === 'up' || it.phase === 'down' || (it.phase === 'rest' && it.seen)) : it.on && !it.section.classList.contains('started');
 let raf = 0, last = 0, lockOff = null, inFrame = false;
 function wake() { if (!raf && !reduced) { if (!inFrame) last = 0; raf = requestAnimationFrame(frame); } }
 function frame(now) {
@@ -766,6 +772,11 @@ if (reduced) {
   items.forEach(it => { if (!it.card) io.observe(it.section); render(it, 0); });
 
   cards.forEach(cardInput);
+  // cards: the icon is alive only while the card is on screen
+  if (cards.length) {
+    const cio = new IntersectionObserver(es => es.forEach(e => { const it = cards.find(c => c.section === e.target); if (it) { it.seen = e.isIntersecting; wake(); } }));
+    cards.forEach(it => cio.observe(it.section));
+  }
   if (cards.length) addEventListener('resize', () => { lineY = innerHeight * 2 / 3; });     // (for __props.line in either mode)
   if (touch && cards.length) {
     // the scroll only compares; the places are measured again whenever the page's layout may have moved them
