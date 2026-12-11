@@ -50,21 +50,7 @@ for (const wrap of $$('.strip-wrap')) {
   });
 }
 
-// ---------- around Wayanad: a row in the list and its pin on the compass light up together ----------
-{
-  const lit = i => $$('.around [data-i]').forEach(el => el.classList.toggle('on', el.dataset.i === i));
-  for (const el of $$('.around .pin, .around .places li[data-i]')) {
-    el.addEventListener('pointerenter', () => lit(el.dataset.i));
-    el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') lit(null); });
-    el.addEventListener('click', () => {
-      lit(el.dataset.i);
-      if (!el.matches('.pin')) return;
-      // the pin's row in the list, brought into view only when it is off screen
-      const row = document.querySelector(`.around .places li[data-i="${el.dataset.i}"]`), r = row && row.getBoundingClientRect();
-      if (r && (r.top < 0 || r.bottom > innerHeight)) smooth.scrollTo(row, { offset: -innerHeight * .3 });
-    });
-  }
-}
+// (around Wayanad, the compass and its list: js/around.js)
 
 // ---------- reveals ----------
 const revealAll = () => $$('.reveal').forEach(el => el.classList.add('in'));

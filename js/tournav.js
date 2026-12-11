@@ -5,9 +5,11 @@
 // middle button never sits on that line or on the film's own bar. Never less than SHOW_AT px.
 // It listens to the window's own scroll event: js/smooth.js moves the real window, so this hears every move.
 
+// around.html uses it too, with the main page's five items: there is no film and no gallery, and data-show-at="0" on
+// the nav brings it up at once.
 const dock = document.getElementById('dock');
 if (dock) {
-  const SHOW_AT = 64;           // px of scroll: the least the page must have moved
+  const SHOW_AT = dock.dataset.showAt ? +dock.dataset.showAt : 64;           // px of scroll: the least the page must have moved
   const CLEAR = 104;            // px from the bottom of the window the nav takes up, its middle button included
   const mid = dock.querySelector('.dock-mid'), homes = dock.querySelector('.dock-homes');
   const shade = Object.assign(document.createElement('div'), { className: 'dock-shade' });
@@ -17,7 +19,7 @@ if (dock) {
   homes.addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); homes.click(); } });
   shade.addEventListener('click', () => open(false));
   addEventListener('keydown', e => { if (e.key === 'Escape' && mid.classList.contains('open')) { open(false); homes.focus(); } });
-  dock.querySelector('.dock-gal').addEventListener('click', () => {
+  dock.querySelector('.dock-gal')?.addEventListener('click', () => {
     open(false);
     const b = document.querySelector('.gal-open');
     if (b && !b.hidden) b.click();                                              // the full gallery

@@ -19,6 +19,7 @@ This file is the guide for anyone, person or AI, who changes the site. Read it b
 index.html                 the main page                                   GENERATED (see "Changing the words")
 heritage.html              Heritage's own page: a film with parts, details  GENERATED
 crater.html, beans.html    the same for Crater and Beans                    GENERATED
+around.html                every place around the estate: compass, list, filters  GENERATED (by build_content.py)
 404.html                   shown for a missing page
 CNAME                      the custom domain (live repository only)
 robots.txt, sitemap.xml    for search engines (the sitemap is in the live repository only)
@@ -36,11 +37,12 @@ js/                        scripts, plain ES modules, no bundler
                            the card scrolls up past the lower third; the intro on a home page)
   smooth.js                smooth wheel scrolling, and the glide to a section
   lock.js                  holds the scroll while a home page's intro plays
-  nav.js, tournav.js       the bottom navigation (main page, home pages)
+  nav.js, tournav.js       the bottom navigation (main page; home pages and around.html)
   tour.js, loader.js       the film player and the loader on the home pages
   gallery.js               the full photo gallery on the home pages
   reviews.js               the testimonials (see below)
-  content.js               reveals, photo strips, the compass
+  content.js               reveals, photo strips
+  around.js                the compass and its list: the place card on a phone (main page), the filters (around.html)
 data/reviews.json          the testimonials: EDIT THIS FILE to change them
 data/places.json           the places in "Around Wayanad": distance, drive time and a one-line note each
 img/opening/               the day and night photo of the opening
@@ -58,7 +60,7 @@ tools/                     the generators and the words they print (see below)
 - `css/` and `js/`.
 
 **Generated: do not edit these by hand, the next rebuild overwrites them:**
-- `heritage.html`, `crater.html`, `beans.html`, whole files.
+- `heritage.html`, `crater.html`, `beans.html`, `around.html`, whole files.
 - `index.html`: everything from `<main id="top">` to the end, and in the `<head>` the title, the descriptions, the
   `robots` tag, the Open Graph tags, the structured data, the two welcome lines (`.welcome`) and the four day and night hints (`.sky-h`).
   The rest of the top of `index.html` (the header, the opening section) is edited by hand.
@@ -82,7 +84,7 @@ After editing either file, rebuild the pages from the repository's top folder:
 
 ```
 python tools/build_tour.py       # writes heritage.html, crater.html, beans.html
-python tools/build_content.py    # writes index.html
+python tools/build_content.py    # writes index.html and around.html
 python tools/serve.py 8123 .     # preview at http://localhost:8123/
 ```
 

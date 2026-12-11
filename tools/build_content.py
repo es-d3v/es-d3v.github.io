@@ -6,11 +6,13 @@ Edit the words there, then run tools/build_tour.py and this script.
 
 Order: the estate (drone photo, text) -> the three homes -> amenities -> reviews -> around -> contact -> footer.
 Around Wayanad is built from data/places.json (distances and drive times looked up once; edit a place's note there).
+This script also writes around.html, the page with every place on it (the compass, the list, filters by direction and
+by type); the main page links to it, and on a phone shows the compass with one place card instead of the whole list.
 The homes are one section of three cards: each card's picture is a drawn icon that turns into its photo when it is
 hovered (on a phone, when the card is scrolled up past the lower third of the screen; js/properties.js), and the whole
 card is one link to that home's own page, where its photos are. HOMES (below) is also read by tools/build_tour.py.
 
-Usage: python tools/build_content.py   (from the site folder). Do not hand-edit the <main> block; edit this file.
+Usage: python tools/build_content.py   (from the site folder). Do not hand-edit the <main> block or around.html; edit this file.
 """
 import io
 import json
@@ -135,6 +137,13 @@ LOCAL = [BY_NAME[n] for _, _, names in AREAS for n in names]
 assert {p["name"] for p in LOCAL} == {p["name"] for p in PLACES["places"] if p["kind"] != "arrival"}, "a place has no area, or an area not in WAYS"
 assert len(BY_NAME) == len(PLACES["places"]), "two places have the same name"
 ARRIVE = sorted((p for p in PLACES["places"] if p["kind"] == "arrival"), key=lambda p: p["km"])
+# the short names of the areas on the direction pills and chips, and the kinds of place on the type chips (around.html),
+# in this order; their words are in copy.json (around_pills, kind_labels)
+PILL = dict(zip(WAYS, COPY["around_pills"]))
+KINDS = ["town", "nature", "heritage", "wildlife", "water"]
+KIND_LABEL = dict(zip(KINDS, COPY["kind_labels"]))
+assert len(PILL) == len(WAYS) and len(KIND_LABEL) == len(KINDS), "around_pills or kind_labels in copy.json has the wrong number of entries"
+assert {p["kind"] for p in LOCAL} <= set(KINDS), "a place has a kind that has no chip (KINDS)"
 MAPS = "https://www.google.com/maps/search/?api=1&query=Caffeine+Villas%2C+Varadoor%2C+Kaniyambetta%2C+Wayanad"
 C, KM = 300, 9.0          # centre of the drawing and pixels per kilometre (straight-line)
 
@@ -159,12 +168,14 @@ def compass():
     for label, b in (("Kannur", 291), ("Kozhikode", 208), ("Mysuru &#183; Bengaluru", 45)):
         (x1, y1), (x2, y2), (tx, ty) = xy(b, 31), xy(b, 32.6), xy(b, 34.6)
         out.append(f'<line class="way" x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}"/><text class="way-t" x="{tx:.1f}" y="{ty + 4:.1f}" text-anchor="middle">{label}</text>')
+    # each spoke and pin carries its place's area and kind (the pills and chips light them, js/around.js) and the pin its
+    # centre (a tap picks the nearest pin, so small pins close together can still be told apart)
     for i, p in enumerate(LOCAL, 1):
         x, y = xy(p["bearing"], p["straight_km"])
-        out.append(f'<line class="spoke" data-i="{i}" x1="{C}" y1="{C}" x2="{x:.1f}" y2="{y:.1f}" pathLength="1" style="--d:{.25 + i * .05:.2f}s"/>')
+        out.append(f'<line class="spoke" data-i="{i}" data-area="{p["area"]}" data-kind="{p["kind"]}" x1="{C}" y1="{C}" x2="{x:.1f}" y2="{y:.1f}" pathLength="1" style="--d:{.25 + i * .05:.2f}s"/>')
     for i, p in enumerate(LOCAL, 1):
         x, y = xy(p["bearing"], p["straight_km"])
-        out.append(f'<g class="pin" data-i="{i}" transform="translate({x:.1f} {y:.1f})"><g class="pin-in" style="--d:{.45 + i * .05:.2f}s">'
+        out.append(f'<g class="pin" data-i="{i}" data-area="{p["area"]}" data-kind="{p["kind"]}" data-x="{x:.1f}" data-y="{y:.1f}" transform="translate({x:.1f} {y:.1f})"><g class="pin-in" style="--d:{.45 + i * .05:.2f}s">'
                    f'<circle r="12.5"/><text y="4.3" text-anchor="middle">{i}</text></g><title>{p["name"]}, {p["km"]} km by road</title></g>')
     out.append(f'<g class="here" transform="translate({C} {C})"><circle r="21"/><path d="M-11 1 L0 -10 L11 1 M-8 -1.5 V10 H8 V-1.5 M5 -5.5 V-10"/></g>')
     out.append("</svg>")
@@ -174,7 +185,7 @@ def compass():
 def areas():
     out, first = [], 1
     for way, where, names in AREAS:
-        out.append(f'<div class="area"><h3 class="reveal"><b>{way}</b>{where}</h3>'
+        out.append(f'<div class="area" data-area="{way}"><h3 class="reveal"><b>{way}</b>{where}</h3>'
                    f'<ol class="places" start="{first}" data-cms-places="{way}">{place_rows([BY_NAME[n] for n in names], True, first)}</ol></div>')
         first += len(names)
     return "\n      ".join(out)
@@ -184,11 +195,37 @@ def place_rows(places, numbered, first=1):
     rows = []
     for i, p in enumerate(places, first):
         n = f'<span class="pl-n">{i}</span>' if numbered else ""
-        di = f' data-i="{i}"' if numbered else ""
+        di = f' data-i="{i}" data-area="{p["area"]}" data-kind="{p["kind"]}"' if numbered else ""
         di += f' data-cms-record="places:places.{PLACES["places"].index(p)}"'
         rows.append(f'<li class="reveal"{di}>{n}<span class="pl-name">{p["name"]}<small>{p["note"]}</small></span>'
                     f'<span class="pl-d"><b>{p["km"]} km</b><small>about {dur(p["min"])}</small></span></li>')
     return "".join(rows)
+
+
+def arrive():
+    """The ways in (airports, the station, Mysuru, Bengaluru): a fold that is open by default; on a phone's main page
+    js/around.js closes it, so the section stays short."""
+    return (f'<details class="arrive" open><summary><h3 class="reveal">Getting here</h3><i aria-hidden="true"></i></summary>'
+            f'<ul class="places" data-cms-places="arrival">{place_rows(ARRIVE, False)}</ul></details>')
+
+
+def pick():
+    """Phones, main page: the compass becomes the control. One place card under it (walked with its arrows or a swipe),
+    then a pill for each direction. Hidden in the HTML: js/around.js shows it on a narrow screen and hides the list
+    instead, so without scripts (and on a wide screen) the full list is what shows."""
+    pills = "".join(f'<button type="button" class="pill" data-area="{way}" aria-pressed="false"{E("around_pills.%d" % k)}>{PILL[way]}</button>'
+                    for k, way in enumerate(WAYS))
+    return f'''<div class="around-pick" hidden>
+        <p class="pick-hint"{E("around_card_hint")}>{COPY["around_card_hint"]}</p>
+        <div class="pcard" role="group" aria-label="Place" tabindex="0">
+          <div class="pc-body" aria-live="polite">
+            <p class="pc-top"><span class="pl-n"></span><span class="pc-area"></span></p>
+            <div class="pc-main"><p class="pc-name"><span></span><small></small></p><p class="pc-d"><b></b><small></small></p></div>
+          </div>
+          <div class="pc-nav"><button type="button" class="pc-btn" data-dir="-1"><b aria-hidden="true">&#8249;</b><span></span></button><button type="button" class="pc-btn" data-dir="1"><span></span><b aria-hidden="true">&#8250;</b></button></div>
+        </div>
+        <div class="pills" role="group" aria-label="Directions">{pills}<button type="button" class="pill" data-area="" aria-pressed="true"{E("around_all")}>{COPY["around_all"]}</button></div>
+      </div>'''
 
 
 # ---------- the bottom nav ----------
@@ -278,7 +315,9 @@ MAIN = f'''<main id="top">
     </div>
   </section>
 
-  <!-- Around Wayanad: the compass stays in view while the list scrolls; numbers on it match the list -->
+  <!-- Around Wayanad: the compass stays in view while the list scrolls; numbers on it match the list. On a phone the
+       compass is the control instead: a tap on a number (or a direction pill) shows that place in one card under it,
+       and the full list is on its own page, around.html (js/around.js) -->
   <section class="around" id="around">
     <div class="around-head reveal">
       <p class="kicker"{E("around_kicker")}>{COPY["around_kicker"]}</p>
@@ -287,15 +326,13 @@ MAIN = f'''<main id="top">
     </div>
     <div class="around-map reveal">
       {compass()}
+      {pick()}
       <p class="map-cap">Rings are straight-line distance. The list gives distance by road.</p>
-      <a class="link" href="{MAPS}" target="_blank" rel="noopener">Open in Google Maps</a>
+      <p class="around-links"><a class="link solid" href="around.html"{E("around_see_all")}>{COPY["around_see_all"]}</a><a class="link" href="{MAPS}" target="_blank" rel="noopener">Open in Google Maps</a></p>
     </div>
     <div class="around-list">
       {areas()}
-      <div class="arrive">
-        <h3 class="reveal">Getting here</h3>
-        <ul class="places" data-cms-places="arrival">{place_rows(ARRIVE, False)}</ul>
-      </div>
+      {arrive()}
       <p class="note reveal">Distances are by road from the estate. Driving times are for a clear road, so allow a little more.</p>
     </div>
   </section>
@@ -331,6 +368,9 @@ MAIN = f'''<main id="top">
 {dock()}
 
 <script type="module" src="js/smooth.js"></script>
+<!-- around.js before main.js: on a phone it shortens the Around section, and that must be done before main.js takes a
+     link to a section further down (#contact) there -->
+<script type="module" src="js/around.js"></script>
 <script type="module" src="js/main.js"></script>
 <script type="module" src="js/content.js"></script>
 <script type="module" src="js/properties.js"></script>
@@ -408,8 +448,150 @@ def head(s):
     return s
 
 
+# ---------- around.html: every place, with the compass, filtered by direction or by type ----------
+def chips(mode, values, labels, keys, count):
+    """One row of filter chips: All, then a chip per value with how many places it has."""
+    total = len(LOCAL)
+    out = [f'<button type="button" class="chip" data-v="" aria-pressed="true"><span{E("around_all")}>{COPY["around_all"]}</span><i>{total}</i></button>']
+    for v, label, key in zip(values, labels, keys):
+        out.append(f'<button type="button" class="chip" data-v="{v}" aria-pressed="false"><span{E(key)}>{label}</span><i>{count(v)}</i></button>')
+    name = "Directions" if mode == "area" else "Types of place"
+    return f'<div class="chips" data-mode="{mode}" role="group" aria-label="{name}"{"" if mode == "area" else " hidden"}>{"".join(out)}</div>'
+
+
+def page_dock():
+    """The bottom nav of around.html: the main page's five items, linking back to its sections; Around is this page."""
+    item = lambda href, key, label, now=False: (f'<a class="dock-i{" now" if now else ""}" href="{href}"{" aria-current=\"page\"" if now else ""}>'
+                                                f'<svg viewBox="0 0 24 24" aria-hidden="true">{ICON[key]}</svg><span>{label}</span></a>')
+    picks = "".join(f'<a class="pick" href="{h["id"]}.html"><svg viewBox="0 0 100 100" aria-hidden="true">{HOME_ICON[h["id"]]}</svg><span>{h["name"]}</span></a>'
+                    for h in HOMES)
+    return f'''<nav class="dock" id="dock" aria-label="Go to" data-show-at="0">
+  {item("./", "home", "Home")}
+  {item("./#amenities", "amenities", "Amenities")}
+  <div class="dock-mid">
+    <div class="dock-pick" id="dock-pick">{picks}</div>
+    <a class="dock-homes" href="./#homes" role="button" aria-expanded="false" aria-controls="dock-pick"><svg viewBox="0 0 24 24" aria-hidden="true">{ICON["homes"]}</svg><span>Homes</span></a>
+  </div>
+  {item("#top", "around", "Around", True)}
+  {item("./#contact", "contact", "Contact")}
+</nav>'''
+
+
+def around_page():
+    q = lambda v: plain(v).replace("&", "&amp;").replace('"', "&quot;")
+    url = SITE_URL + "around.html"
+    title, desc = COPY["around_page_title"], COPY["around_page_desc"]
+    data = ld([{"@type": "BreadcrumbList", "itemListElement": [
+                   {"@type": "ListItem", "position": 1, "name": "Caffeine Villas", "item": SITE_URL},
+                   {"@type": "ListItem", "position": 2, "name": plain(title), "item": url}]},
+               {"@type": "ItemList", "name": plain(title), "itemListElement": [
+                   {"@type": "ListItem", "position": i, "item": {"@type": "Place", "name": p["name"], "description": p["note"],
+                                                                 "geo": {"@type": "GeoCoordinates", "latitude": p["lat"], "longitude": p["lon"]}}}
+                   for i, p in enumerate(LOCAL, 1)]}])
+    by_area = chips("area", WAYS, [PILL[w] for w in WAYS], ["around_pills.%d" % k for k in range(len(WAYS))],
+                    lambda v: sum(p["area"] == v for p in LOCAL))
+    by_kind = chips("kind", KINDS, [KIND_LABEL[k] for k in KINDS], ["kind_labels.%d" % k for k in range(len(KINDS))],
+                    lambda v: sum(p["kind"] == v for p in LOCAL))
+    return f'''<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{title}</title>
+  <meta name="description" content="{q(desc)}">
+  <meta name="robots" content="{ROBOTS}">
+  <meta name="theme-color" content="#03220a">
+  <link rel="canonical" href="{url}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Caffeine Villas">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:title" content="{q(title)}">
+  <meta property="og:description" content="{q(desc)}">
+  <meta property="og:url" content="{url}">
+  <meta property="og:image" content="https://caffeinevilla.in/assets/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Heritage house at Caffeine Villas, with the logo and name">
+  <meta name="twitter:card" content="summary_large_image">
+  {data}
+  <link rel="icon" href="assets/icons/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="assets/logo/favicon.svg">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="preload" as="font" href="assets/fonts/marcellus-regular.woff2" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/content.css">
+  <link rel="stylesheet" href="css/scroll.css">
+  <!-- without JavaScript: everything in place, the full list, no filter -->
+  <noscript><style>
+    .reveal {{ opacity: 1; transform: none; }}
+    .compass .ring {{ opacity: .8; transform: none; }} .compass .spoke {{ stroke-dashoffset: 0; }} .compass .pin-in {{ transform: none; }}
+    .dock {{ transform: translate(-50%, 0); }}
+  </style></noscript>
+</head>
+<body class="around-page has-dock">
+
+<header class="site-header page-top">
+  <a class="brand" href="./" aria-label="Caffeine Villas, the main page"><img class="brand-logo" src="assets/logo/logo.svg" alt="" width="40" height="39"><span class="wordmark">Caffeine Villas</span></a>
+  <a class="wa" href="{WHATSAPP}" rel="noopener">WhatsApp</a>
+</header>
+
+<!-- Every place around the estate: the compass (pinned at the top on a phone, beside the list on a wide screen) and the
+     list. Chips filter the list by direction or by type and light the matching pins; a pin brings its row into view,
+     a row lights its pin (js/around.js). The places come from data/places.json, the words from tools/copy.json. -->
+<main id="top">
+  <section class="around around-full" id="around">
+    <div class="around-head reveal">
+      <a class="back" href="./#around"><b aria-hidden="true">&#8592;</b><span{E("around_back")}>{COPY["around_back"]}</span></a>
+      <p class="kicker"{E("around_kicker")}>{COPY["around_kicker"]}</p>
+      <h1{E("around_h2")}>{COPY["around_h2"]}</h1>
+      <p class="lede"{E("around_lede")}>{COPY["around_lede"]}</p>
+    </div>
+    <div class="around-map reveal">
+      {compass()}
+      <div class="around-filter" hidden>
+        <div class="switch" role="group" aria-label="Filter the places">
+          <button type="button" data-mode="area" aria-pressed="true"{E("around_by_area")}>{COPY["around_by_area"]}</button><button type="button" data-mode="kind" aria-pressed="false"{E("around_by_kind")}>{COPY["around_by_kind"]}</button>
+        </div>
+        {by_area}
+        {by_kind}
+      </div>
+    </div>
+    <div class="around-list">
+      {areas()}
+      {arrive()}
+      <p class="note reveal">Distances are by road from the estate. Driving times are for a clear road, so allow a little more.</p>
+      <p class="map-cap reveal">Rings are straight-line distance. The list gives distance by road.</p>
+      <p class="around-links reveal"><a class="link" href="{MAPS}" target="_blank" rel="noopener">Open in Google Maps</a><a class="link" href="./#around"{E("around_back")}>{COPY["around_back"]}</a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <img src="assets/logo/logo.svg" alt="" width="64" height="64" loading="lazy">
+  <p class="foot-name">Caffeine Villas</p>
+  <p class="foot-line">Estd. 2019 &#183; Wayanad, Kerala</p>
+</footer>
+
+<!-- the bottom nav: the main page's sections, the three homes behind the middle button (js/tournav.js) -->
+{page_dock()}
+
+<script type="module" src="js/smooth.js"></script>
+<script type="module" src="js/content.js"></script>
+<script type="module" src="js/around.js"></script>
+<script type="module" src="js/tournav.js"></script>
+</body>
+</html>
+'''
+
+
 if __name__ == "__main__":
     s = io.open(HTML, encoding="utf-8").read()
     a = s.index('<main id="top">')
     io.open(HTML, "w", encoding="utf-8", newline="\n").write(head(s[:a]) + MAIN)
     print("main written,", len(MAIN), "chars")
+    page = around_page()
+    io.open(os.path.join(HERE, "..", "around.html"), "w", encoding="utf-8", newline="\n").write(page)
+    print("around.html written,", len(page), "chars")

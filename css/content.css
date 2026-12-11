@@ -179,6 +179,7 @@ main h2 { font-size: clamp(1.9rem, 4.6vw, 3.8rem); line-height: 1.12; letter-spa
 .places li.reveal.in { transform: none; }
 ul.places li { grid-template-columns: minmax(0, 1fr) auto; }
 .places li.on { background: rgba(176, 134, 42, .14); }
+.places li:focus-visible { outline: 2px solid var(--gold-dim); outline-offset: -2px; }
 .pl-n { width: 30px; height: 30px; border-radius: 50%; background: var(--green); color: var(--gold-light); font-size: .78rem; font-weight: 600; display: grid; place-items: center;
   transition: background .3s, color .3s; }
 .places li.on .pl-n { background: var(--gold-mark); color: var(--green); }
@@ -191,6 +192,97 @@ ul.places li { grid-template-columns: minmax(0, 1fr) auto; }
 .area h3 b { display: block; font-family: var(--font-display); font-weight: 400; font-size: clamp(1.4rem, 2.2vw, 1.9rem); color: var(--green-3); letter-spacing: .04em; margin-bottom: .15em; }
 .arrive h3 { font-family: var(--font-body); font-weight: 500; font-size: .78rem; letter-spacing: .28em; text-transform: uppercase; margin: 0 0 .6em; }
 .arrive h3 { color: var(--gold-dim); padding-left: 10px; }
+/* "Getting here" is a fold (open unless js/around.js shuts it on a phone): its heading is the button, with a + or a - */
+.arrive summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; padding-right: 10px; }
+.arrive summary::-webkit-details-marker { display: none; }
+.arrive summary h3 { margin-bottom: .6em; }
+.arrive summary i { position: relative; flex: none; width: 14px; height: 14px; margin-bottom: .6em; color: var(--gold-dim); }
+.arrive summary i::before, .arrive summary i::after { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; border-radius: 2px; background: currentColor; }
+.arrive summary i::after { transform: rotate(90deg); transition: transform .3s var(--ease); }
+.arrive[open] summary i::after { transform: none; }
+.arrive summary:focus-visible { outline: 2px solid var(--gold-dim); outline-offset: 2px; border-radius: 4px; }
+.arrive[hidden], .area[hidden], .places li[hidden] { display: none; }
+
+/* the links under the compass: the page with every place on it, and the estate on Google Maps */
+.around-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0; }
+.link.solid { background: var(--green); color: var(--gold-light); border-color: var(--green); }
+.link.solid:hover, .link.solid:focus-visible { background: var(--gold-mark); color: var(--green); border-color: var(--gold-mark); }
+
+/* a group lit on the compass (a direction pill, a chip): its pins larger, the others smaller and faint (numbers kept: they still take a tap) */
+.compass .pin { transition: opacity .3s var(--ease); }
+.compass .pin circle { transition: fill .3s, stroke .3s; }
+.compass .pin text { transition: fill .3s, opacity .3s; }
+.around.picker .compass .pin.on .pin-in { transform: scale(1.9); transition-delay: 0s; }
+.compass.focus .pin:not(.lit):not(.on) { opacity: .38; }
+.around-map.in .compass.focus .pin:not(.lit):not(.on) .pin-in { transform: scale(.85); transition-delay: 0s; }
+.around-map.in .compass.focus .pin.lit:not(.on) .pin-in { transform: scale(1.3); transition-delay: 0s; }
+.compass.focus .pin.lit circle { stroke: var(--gold-mark); }
+.compass.focus .spoke:not(.lit):not(.on) { opacity: .12; }
+.compass.focus .spoke.lit { opacity: .85; }
+
+/* ---------- the main page on a phone: the compass is the control, one place card under it (js/around.js) ---------- */
+.around-pick[hidden] { display: none; }
+.around-pick { max-width: 520px; margin: 0 auto; text-align: left; }
+.pick-hint { font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; text-align: center; color: var(--gold-dim); margin: .9em 0 .8em; }
+.pcard { background: #fff; border: 1px solid rgba(143, 122, 53, .4); border-radius: 12px; box-shadow: 0 10px 26px rgba(20, 32, 26, .08); overflow: hidden;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.pcard:focus-visible { outline: 2px solid var(--gold-dim); outline-offset: 3px; }
+.pc-body { padding: 16px 18px 14px; }
+.pc-body.from-r { animation: pc-r .35s var(--ease); }
+.pc-body.from-l { animation: pc-l .35s var(--ease); }
+@keyframes pc-r { from { opacity: 0; transform: translateX(28px); } }
+@keyframes pc-l { from { opacity: 0; transform: translateX(-28px); } }
+.pc-top { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+.pc-top .pl-n { flex: none; background: var(--gold-mark); color: var(--green); }
+.pc-area { font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-dim); line-height: 1.4; }
+.pc-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; align-items: start; }
+.pc-name, .pc-d { margin: 0; }
+.pc-name span { display: block; font-family: var(--font-display); font-size: 1.3rem; line-height: 1.2; }
+.pc-name small, .pc-d small { display: block; font-size: .82rem; opacity: .72; line-height: 1.4; margin-top: .25em; }
+.pc-d { text-align: right; white-space: nowrap; }
+.pc-d b { font-family: var(--font-display); font-weight: 400; font-size: 1.4rem; color: var(--gold-dim); }
+.pc-nav { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid rgba(143, 122, 53, .3); }
+.pc-btn { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 48px; padding: 8px 14px; font: inherit; font-size: .76rem; color: var(--ink); background: none; border: 0; cursor: pointer;
+  transition: background .3s var(--ease); }
+.pc-btn + .pc-btn { justify-content: flex-end; border-left: 1px solid rgba(143, 122, 53, .3); text-align: right; }
+.pc-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-btn b { flex: none; font-size: 1.4rem; line-height: 1; font-weight: 400; color: var(--gold-dim); }
+.pc-btn:hover, .pc-btn:focus-visible { background: rgba(176, 134, 42, .12); }
+.pc-btn:focus-visible { outline: 2px solid var(--gold-dim); outline-offset: -2px; }
+.pc-btn:disabled { cursor: default; background: none; }
+.pc-btn:disabled b { opacity: .25; }
+/* the direction pills (and on around.html the chips): round buttons in a row */
+.pills, .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 14px 0 0; }
+.pill, .chip { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 15px; font: inherit; font-size: .74rem; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--ink); background: none; border: 1px solid var(--gold-dim); border-radius: 999px; cursor: pointer; transition: background .3s var(--ease), color .3s var(--ease); }
+.pill:hover, .chip:hover { background: rgba(176, 134, 42, .12); }
+.pill:focus-visible, .chip:focus-visible { outline: 2px solid var(--gold-dim); outline-offset: 2px; }
+.pill[aria-pressed="true"], .chip[aria-pressed="true"] { background: var(--green); color: var(--gold-light); border-color: var(--green); }
+.chip i { font-style: normal; font-size: .7rem; opacity: .7; }
+.around.picker .around-map .map-cap { margin: 1.4em 0 1em; }
+.around.picker .around-links .link.solid { order: -1; flex-basis: 100%; max-width: 520px; text-align: center; padding: 14px 16px; }
+
+/* ---------- around.html: every place, filtered by direction or type ---------- */
+.around-page main { padding-top: var(--header-h); }
+.page-top { --hdr: 1; }
+.page-top .wordmark { opacity: 1; }
+.brand-logo { width: 40px; height: auto; flex: none; }
+.around-full h1 { font-size: clamp(1.9rem, 4.6vw, 3.8rem); line-height: 1.12; letter-spacing: .04em; text-transform: none; }
+.around-full { padding-top: clamp(36px, 6vw, 90px); }
+.back { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 1.6em; font-size: .74rem; letter-spacing: .16em; text-transform: uppercase; text-decoration: none; color: var(--gold-dim); }
+.back b { font-weight: 400; font-size: 1.1rem; }
+.back:hover, .back:focus-visible { color: var(--green); }
+.around-full .compass { max-width: min(540px, calc(100vh - var(--header-h) - 290px)); }
+.around-filter[hidden], .chips[hidden] { display: none; }
+.around-filter { margin-top: 18px; }
+.switch { display: inline-flex; padding: 3px; border: 1px solid var(--gold-dim); border-radius: 999px; }
+.switch button { min-height: 36px; padding: 6px 16px; font: inherit; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink); background: none; border: 0; border-radius: 999px; cursor: pointer;
+  transition: background .3s var(--ease), color .3s var(--ease); }
+.switch button[aria-pressed="true"] { background: var(--green); color: var(--gold-light); }
+.switch button:focus-visible { outline: 2px solid var(--gold-dim); outline-offset: 2px; }
+.around-full .chips { margin-top: 12px; }
+.around-full .map-cap { margin: 1.4em 0 1em; }
+.around-full .around-links { justify-content: flex-start; }
 
 /* ---------- contact ---------- */
 .contact { position: relative; overflow: hidden; background: var(--green); color: #fff; padding: clamp(90px, 12vw, 190px) var(--gutter); }
@@ -221,6 +313,19 @@ ul.places li { grid-template-columns: minmax(0, 1fr) auto; }
   .around { grid-template-columns: minmax(0, 1fr); }
   .around-map { position: static; }
   .compass { max-width: 520px; }
+  /* the main page with the card: the full list is on around.html; the ways in and the note stay, folded */
+  .around.picker { row-gap: 22px; }
+  .around.picker .around-list .area { display: none; }
+  .around.picker .arrive { margin-top: 0; }
+  /* around.html: the compass and the filter stay pinned under the header while the list scrolls */
+  .around-page .around-map { position: sticky; top: var(--header-h); z-index: 5; margin: 0 calc(-1 * var(--gutter)); padding: 8px var(--gutter) 10px;
+    background: var(--cream); border-bottom: 1px solid rgba(143, 122, 53, .35); }
+  .around-full .compass { width: auto; max-width: 100%; height: min(28vh, 224px); height: min(28svh, 224px); }
+  .around-full .around-filter { margin-top: 10px; }
+  .around-full .chips { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin: 8px calc(-1 * var(--gutter)) 0; padding: 2px var(--gutter); }
+  .around-full .chips::-webkit-scrollbar { display: none; }
+  .around-full .chip { flex: none; min-height: 36px; padding: 6px 13px; }
+  .around-full .places li { scroll-margin-top: 0; }
   .contact-in { grid-template-columns: minmax(0, 1fr); }
   .reach li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   /* on a phone the picture sits at the top of the section and fades into the dark, with the text below it */
@@ -246,7 +351,13 @@ ul.places li { grid-template-columns: minmax(0, 1fr) auto; }
   .compass .ring { opacity: .8; transform: none; transition: none; }
   .compass .spoke { stroke-dashoffset: 0; transition: none; }
   .compass .pin-in { transform: none; transition: none; }
+  .pc-body.from-l, .pc-body.from-r { animation: none; }
+  .arrive summary i::after, .compass .pin, .compass .pin circle, .compass .pin text { transition: none; }
 }
+html.rm .pc-body.from-l, html.rm .pc-body.from-r { animation: none; }
+html.rm .compass .ring { opacity: .8; transform: none; transition: none; }
+html.rm .compass .spoke { stroke-dashoffset: 0; transition: none; }
+html.rm .compass .pin-in, html.rm .compass .pin, html.rm .compass .pin circle, html.rm .compass .pin text, html.rm .arrive summary i::after { transition: none; }
 /* the same when reduced motion is asked for by ?rm=1 (js/main.js, js/loader.js and js/smooth.js mark the page html.rm) */
 html.rm .reveal { opacity: 1; transform: none; transition: none; }
 html.rm .prop-photo { opacity: 1 !important; }

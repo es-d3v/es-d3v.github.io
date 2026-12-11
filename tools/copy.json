@@ -49,6 +49,28 @@
   "Kalpetta, Meppadi and Chembra",
   "Banasura, Vythiri and the ghat"
  ],
+ "around_pills": [
+  "North",
+  "East",
+  "South-east",
+  "South",
+  "West"
+ ],
+ "kind_labels": [
+  "Towns",
+  "Nature",
+  "Heritage",
+  "Wildlife",
+  "Water"
+ ],
+ "around_all": "All",
+ "around_card_hint": "Tap a number, or swipe the card",
+ "around_see_all": "See all places",
+ "around_by_area": "By direction",
+ "around_by_kind": "By type",
+ "around_back": "Back to Caffeine Villas",
+ "around_page_title": "Places to visit around Caffeine Villas, Wayanad",
+ "around_page_desc": "Towns, waterfalls, caves, dams and wildlife sanctuaries around Caffeine Villas in Wayanad, with the distance by road and the drive time from the estate.",
  "contact_kicker": "Stay with us",
  "contact_lede": "Tell us your dates and how many of you are coming, and we will tell you which home, or homes, fit."
 }
