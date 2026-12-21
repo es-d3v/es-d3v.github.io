@@ -9,8 +9,8 @@
 //                            the photo, the dashes land as the rest of the drawing, and the day photo comes up under
 //                            the lines. A scroll never waits for it: it finishes in 0.6 s.
 //   hero      body.opened    The day photo with the name. A click (mouse), a tap (touch) or the #sky
-//                            button switches between day and night. With a mouse, the other photo shows through a
-//                            soft blob that follows the pointer (js/spotlight.js). Scrolling on fades the photo and
+//                            button switches between day and night. Every few seconds a coffee bean is drawn over
+//                            the photo, in the other photo (js/spotlight.js). Scrolling on fades the photo and
 //                            the name out and brings the welcome lines up. This state stays for good.
 // The name, "Estd. 2019" and the tagline are one element (#title) that is on screen throughout: under the logo first
 // (pose A), then in its place on the photo (pose B).
@@ -33,8 +33,11 @@
 //   ?open=0.5      the opening frozen at that progress (0..1); no loader
 //   ?night=1       the hero opens at night (no loader)
 //   ?nv=0.5        the hero with the day and night change frozen at that point (0 day .. 1 night; no loader)
-//   ?spot=.4,.55   the pointer's blob frozen at that place (fractions of the photo; no loader); ?spot=0 switches it off
-//   ?spotgl=0      the blob drawn by the Canvas 2D fallback
+//   ?bean=0.55     the hero's coffee bean frozen at that point of its run (0..1; no loader): .05 half A has set out from
+//                  the start point, half B not yet; .25 both half drawn, from opposite ends; .46 A whole, B nearly; .5 the
+//                  bean full; .55 the hold; .8 both half taken away again (each the way it came); .96 a last bit of B left;
+//                  1 nothing. ?seed=3 picks another bean.
+//   ?spot=0        no coffee bean
 //   ?hint=1        the day and night hint stays visible
 //   ?rm=1          the reduced-motion path
 import { LOGO_SVG } from './logo-data.js';
@@ -60,11 +63,8 @@ const reduced = params.has('rm') || matchMedia('(prefers-reduced-motion: reduce)
 if (reduced) root.classList.add('rm');
 const num = key => (params.has(key) ? clamp(parseFloat(params.get(key)) || 0) : null);
 const fixedLoad = num('load'), fixedOpen = num('open'), fixedNv = reduced ? null : num('nv');
-// ?spot=<x>,<y>: two fractions of the photo card (on a phone that is the top half of the stage). Anything else (?spot=0 included) is not a freeze.
-const spotFreeze = (() => {
-  const m = /^\s*(\d*\.?\d+)\s*,\s*(\d*\.?\d+)\s*$/.exec(params.get('spot') || '');
-  return m ? [clamp(+m[1]), clamp(+m[2])] : null;
-})();
+// ?bean=<0..1>: the hero's coffee bean frozen at that point of its run; ?seed=<n>: which bean (a whole number).
+const beanFreeze = reduced ? null : num('bean'), beanSeed = params.has('seed') ? parseInt(params.get('seed'), 10) || 0 : null;
 const holdLoader = params.get('loader') === 'hold', hintForced = params.has('hint');
 
 const body = document.body, opening = $('#opening'), stage = $('#stage'), card = $('#card');
@@ -97,7 +97,7 @@ let shown = 0;               // the loader's displayed progress, 0..1
 let nightOn = false, nightReady = false;
 let nv = 0, nvCover = 1;     // the day and night change, 0 (day) .. 1 (night), and the point at which night covers the whole photo
 let changing = false;        // a day and night change is running
-let spot = null;             // the pointer's blob (js/spotlight.js), made when the hero stands
+let spot = null;             // the hero's coffee bean (js/spotlight.js), made when the hero stands
 const emit = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));
 function setState(v) { state = v; emit('cv:state', { state: v }); }
 window.__cv = {
@@ -630,10 +630,10 @@ function enterHero(skipped) {
   paint();
   try { sessionStorage.setItem('cv-seen', '1'); } catch (e) { /* private mode */ }
   emit('cv:state', { state }); emit('cv:opened');
-  // The pointer's blob: for a mouse only (or frozen by ?spot=x,y). Nothing is made until the pointer first moves.
-  if (!reduced && params.get('spot') !== '0' && (spotFreeze || matchMedia('(hover: hover) and (pointer: fine)').matches)) {
+  // The coffee bean: on any screen, by itself (or frozen by ?bean=). Nothing is made until the first one is due.
+  if (!reduced && params.get('spot') !== '0') {
     spot = createSpotlight({
-      stage, card, day, night, freeze: spotFreeze, webgl: params.get('spotgl') !== '0',
+      day, night, freeze: beanFreeze, seed: beanSeed,
       fit: () => ({ w: full.w, h: full.h, ox: photo.ox, oy: photo.oy, pw: LINEART.w * photo.sc, ph: LINEART.h * photo.sc }),
       allowed: () => state === 'hero' && s < .15 && nightReady && !changing,
       nightUp: () => nightOn,
@@ -651,7 +651,7 @@ addEventListener('scroll', () => {
   if (v === s) return;
   const top = s < .15;
   s = v; paint();
-  if (spot && top !== (s < .15)) spot.sync();        // the blob belongs to the still hero only
+  if (spot && top !== (s < .15)) spot.sync();        // the coffee bean belongs to the still hero only
 }, { passive: true });
 
 // ---------- day and night ----------
@@ -669,12 +669,12 @@ function nightTick(now) {
   paintNight();
   if (nv > 0 && nv < 1) { nightRaf = requestAnimationFrame(nightTick); return; }
   nightRaf = 0; changing = false;
-  if (spot) spot.sync();                           // the blob may come back, showing the other photo now
+  if (spot) spot.sync();                           // the coffee bean may come back, showing the other photo now
 }
 function setNight(to, instant = false) {
   if (!nightReady || to === nightOn) return;
   changing = true; nightOn = to;
-  if (spot) spot.sync();                           // the pointer's blob closes as the change starts
+  if (spot) spot.sync();                           // a coffee bean on screen fades away as the change starts
   stage.classList.toggle('is-night', to); sky.setAttribute('aria-pressed', to);
   emit('cv:night', { night: to });
   hideHint();
@@ -766,7 +766,7 @@ async function start() {
   let seen = false;
   try { seen = !!sessionStorage.getItem('cv-seen'); } catch (e) { /* storage blocked: show the loader */ }
   const asked = fixedLoad != null || holdLoader;                                      // a loader flag wins over "already seen"
-  const skip = reduced || params.has('noloader') || params.has('night') || fixedNv != null || spotFreeze || fixedOpen === 1
+  const skip = reduced || params.has('noloader') || params.has('night') || fixedNv != null || beanFreeze != null || fixedOpen === 1
     || (!asked && fixedOpen == null && (seen || location.hash.length > 1 || window.scrollY > 2));
   if (skip) state = 'hero';                        // (so the layout skips the opening's geometry)
   layout();

@@ -57,11 +57,10 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
     radial-gradient(circle at var(--l3x) var(--l3y), var(--pool)), radial-gradient(circle at var(--l4x) var(--l4y), var(--pool)),
     radial-gradient(circle at var(--l5x) var(--l5y), var(--pool)), radial-gradient(circle at var(--l6x) var(--l6y), var(--pool));
 }
-/* The pointer's blob (js/spotlight.js makes this canvas on the first mouse move): the photo that is not up, showing
-   through a soft window round the pointer. It lies over both photos, under the card's shade and the title.
-   For a mouse only. */
+/* The coffee bean (js/spotlight.js makes this canvas when the first one is due): the photo that is not up, showing
+   through the lines of a coffee bean that is drawn and undrawn every few seconds. It lies over both photos, under the
+   card's shade and the title. */
 .spot { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-@media not all and (hover: hover) and (pointer: fine) { .spot { display: none; } }
 
 .lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
